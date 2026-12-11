@@ -28,8 +28,13 @@
     </nav>
 
     <header class="top-bar">
-      <div class="picker glass" id="picker" role="radiogroup" aria-label="Animal">
-        <span class="thumb" aria-hidden="true"></span>
+      <div class="animal-select" id="picker">
+        <button type="button" class="animal-toggle glass" id="animalToggle" aria-haspopup="listbox" aria-expanded="false" aria-controls="animalMenu">
+          <span class="dot" id="animalDot" aria-hidden="true"></span>
+          <span id="animalLabel"></span>
+          <svg class="caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        <div class="animal-menu glass" id="animalMenu" role="listbox" aria-label="Animal" tabindex="-1" hidden></div>
       </div>
       <button type="button" class="tweaks-toggle glass" id="tweaksToggle" aria-expanded="false" aria-controls="tweaks">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -57,7 +62,6 @@
           <input id="query" name="q" type="text" placeholder="Search or type a URL" aria-label="Search or type a URL" spellcheck="false" />
         </div>
         <div class="composer-row">
-          <nav class="shortcuts" id="shortcuts" aria-label="Top sites"></nav>
           <button type="submit" class="send" id="send" aria-label="Search" disabled>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 19V5M5 12l7-7 7 7" />

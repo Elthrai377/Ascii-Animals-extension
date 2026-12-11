@@ -485,7 +485,6 @@ const DEFAULTS = {
   animal: "butterflies",
   name: "",
   clock24: false,
-  shortcuts: true,
   bookmarks: true,
   density: 1,
   speed: 1,
@@ -1180,7 +1179,7 @@ function frame(now) {
 }
 
 /* =========================================================================
-   UI: greeting, clock, search, shortcuts
+   UI: greeting, clock, search
    ========================================================================= */
 
 const $ = (id) => document.getElementById(id);
@@ -1251,45 +1250,6 @@ function faviconUrl(pageUrl) {
     return u.toString();
   }
   return "";
-}
-
-function shortTitle(site) {
-  let host = "";
-  try {
-    host = new URL(site.url).hostname.replace(/^www\./, "");
-  } catch {
-    host = site.url;
-  }
-  const title = (site.title || "").trim();
-  if (!title || title.length > 22) return host;
-  return title;
-}
-
-function renderShortcuts() {
-  const nav = $("shortcuts");
-  nav.hidden = !settings.shortcuts;
-  if (!settings.shortcuts) return;
-  if (typeof chrome === "undefined" || !chrome.topSites) return;
-  chrome.topSites.get((sites) => {
-    nav.replaceChildren();
-    for (const site of (sites || []).slice(0, 6)) {
-      const a = document.createElement("a");
-      a.className = "shortcut";
-      a.href = site.url;
-      a.title = site.title || site.url;
-      const icon = faviconUrl(site.url);
-      if (icon) {
-        const img = document.createElement("img");
-        img.src = icon;
-        img.alt = "";
-        a.append(img);
-      }
-      const span = document.createElement("span");
-      span.textContent = shortTitle(site);
-      a.append(span);
-      nav.append(a);
-    }
-  });
 }
 
 /* =========================================================================
@@ -1558,62 +1518,104 @@ function setupBookmarks() {
    ========================================================================= */
 
 function setupPicker() {
-  const picker = $("picker");
-  const thumb = picker.querySelector(".thumb");
-  const buttons = ANIMALS.map((A, n) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.setAttribute("role", "radio");
-    b.dataset.value = A.id;
-    b.title = `${A.label} (${n + 1})`;
-    const dot = document.createElement("span");
-    dot.className = "dot";
-    dot.style.setProperty("--swatch", `rgb(${A.swatch.join(",")})`);
-    dot.setAttribute("aria-hidden", "true");
-    const label = document.createElement("span");
-    label.textContent = A.label;
-    b.append(dot, label);
-    b.addEventListener("click", () => {
-      switchAnimal(A.id);
-      sync();
+  const root = $("picker");
+  const toggle = $("animalToggle");
+  const menu = $("animalMenu");
+  const dot = $("animalDot");
+  const label = $("animalLabel");
+
+  const options = ANIMALS.map((A, n) => {
+    const o = document.createElement("div");
+    o.className = "animal-option";
+    o.id = `animal-${A.id}`;
+    o.setAttribute("role", "option");
+    o.dataset.value = A.id;
+    const d = document.createElement("span");
+    d.className = "dot";
+    d.style.setProperty("--swatch", `rgb(${A.swatch.join(",")})`);
+    d.setAttribute("aria-hidden", "true");
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = A.label;
+    const key = document.createElement("kbd");
+    key.textContent = String(n + 1);
+    key.setAttribute("aria-hidden", "true");
+    o.append(d, name, key);
+    o.addEventListener("click", () => {
+      choose(A.id);
+      setOpen(false, true);
     });
-    picker.append(b);
-    return b;
+    o.addEventListener("pointermove", () => setActive(n));
+    menu.append(o);
+    return o;
   });
 
-  function sync(animate = true) {
-    buttons.forEach((b) => {
-      const on = b.dataset.value === current;
-      b.setAttribute("aria-checked", String(on));
-      b.tabIndex = on ? 0 : -1;
-    });
-    const active = buttons.find((b) => b.dataset.value === current);
-    if (!active) return;
-    if (!animate) thumb.style.transition = "none";
-    thumb.style.translate = `${active.offsetLeft}px 0`;
-    thumb.style.width = `${active.offsetWidth}px`;
-    if (!animate) {
-      thumb.getBoundingClientRect();
-      thumb.style.transition = "";
+  let active = 0;
+  function setActive(i) {
+    active = (i + options.length) % options.length;
+    options.forEach((o, k) => o.classList.toggle("active", k === active));
+    menu.setAttribute("aria-activedescendant", options[active].id);
+    options[active].scrollIntoView({ block: "nearest" });
+  }
+
+  function choose(id) {
+    switchAnimal(id);
+    sync();
+  }
+
+  function setOpen(open, refocus = false) {
+    menu.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    if (open) {
+      setActive(Math.max(0, ANIMALS.findIndex((a) => a.id === current)));
+      menu.focus();
+    } else if (refocus) {
+      toggle.focus();
     }
+  }
+
+  function sync() {
+    const A = ANIMAL_BY_ID[current];
+    if (!A) return;
+    dot.style.setProperty("--swatch", `rgb(${A.swatch.join(",")})`);
+    label.textContent = A.label;
+    toggle.title = `Animal: ${A.label}`;
+    options.forEach((o) => o.setAttribute("aria-selected", String(o.dataset.value === current)));
     syncTweaks();
   }
 
-  picker.addEventListener("keydown", (ev) => {
-    const idx = ANIMALS.findIndex((a) => a.id === current);
-    let next = -1;
-    if (ev.key === "ArrowRight" || ev.key === "ArrowDown") next = (idx + 1) % ANIMALS.length;
-    if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") next = (idx - 1 + ANIMALS.length) % ANIMALS.length;
-    if (ev.key === "Home") next = 0;
-    if (ev.key === "End") next = ANIMALS.length - 1;
-    if (next < 0) return;
-    ev.preventDefault();
-    switchAnimal(ANIMALS[next].id);
-    sync();
-    buttons[next].focus();
+  toggle.addEventListener("click", () => setOpen(menu.hidden));
+  toggle.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      setOpen(true);
+    }
   });
+  menu.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowDown") setActive(active + 1);
+    else if (ev.key === "ArrowUp") setActive(active - 1);
+    else if (ev.key === "Home") setActive(0);
+    else if (ev.key === "End") setActive(options.length - 1);
+    else if (ev.key === "Enter" || ev.key === " ") {
+      choose(ANIMALS[active].id);
+      setOpen(false, true);
+    } else if (ev.key === "Escape" || ev.key === "Tab") {
+      setOpen(false, ev.key === "Escape");
+      if (ev.key === "Tab") return;
+    } else {
+      const n = parseInt(ev.key, 10);
+      if (!(n >= 1 && n <= ANIMALS.length)) return;
+      choose(ANIMALS[n - 1].id);
+      setOpen(false, true);
+    }
+    ev.preventDefault();
+    ev.stopPropagation();
+  });
+  document.addEventListener("pointerdown", (ev) => {
+    if (!menu.hidden && !root.contains(ev.target)) setOpen(false);
+  });
+  window.addEventListener("blur", () => setOpen(false));
 
-  new ResizeObserver(() => sync(false)).observe(picker);
   return sync;
 }
 
@@ -1625,7 +1627,6 @@ const CONTROLS = [
   { section: "You" },
   { key: "name", label: "Your name", type: "text", placeholder: "Shown in the greeting" },
   { key: "clock24", label: "24-hour clock", type: "switch" },
-  { key: "shortcuts", label: "Show top sites", type: "switch" },
   { key: "bookmarks", label: "Show bookmarks bar", type: "switch" },
   { section: "New tab" },
   { key: "random", label: "Random animal each new tab", type: "switch" },
@@ -1665,7 +1666,6 @@ function onSettingChanged(key) {
     resize();
   }
   if (key === "name" || key === "clock24") updateClock();
-  if (key === "shortcuts") renderShortcuts();
   if (key === "bookmarks") renderBookmarks();
 }
 
@@ -1749,7 +1749,6 @@ function buildTweaks() {
     resize();
     syncPopulation();
     updateClock();
-    renderShortcuts();
     renderBookmarks();
     syncTweaks();
   });
@@ -1839,22 +1838,20 @@ async function boot() {
 
   buildTweaks();
   const syncPicker = setupPicker();
-  syncPicker(false);
+  syncPicker();
   setupComposer();
-  renderShortcuts();
   setupBookmarks();
   updateClock();
   let clockTimer = setInterval(updateClock, 1000);
   showHint();
 
-  // pause the clock while the tab is hidden; refresh it and the top sites on return
+  // pause the clock while the tab is hidden; refresh it on return
   document.addEventListener("visibilitychange", () => {
     clearInterval(clockTimer);
     clockTimer = 0;
     if (document.hidden) return;
     updateClock();
     clockTimer = setInterval(updateClock, 1000);
-    renderShortcuts();
     last = 0;
   });
 
@@ -1907,8 +1904,7 @@ async function boot() {
       syncPopulation();
       syncPicker();
       updateClock();
-      renderShortcuts();
-      renderBookmarks();
+        renderBookmarks();
     });
   }
 
