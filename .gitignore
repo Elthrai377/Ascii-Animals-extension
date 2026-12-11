@@ -16,3 +16,4 @@ dist/
 # Local tooling
 .claude/
 node_modules/
+.impeccable/hook.cache.json

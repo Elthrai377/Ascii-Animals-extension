@@ -30,7 +30,7 @@
     <header class="top-bar">
       <div class="animal-select" id="picker">
         <button type="button" class="animal-toggle glass" id="animalToggle" aria-haspopup="listbox" aria-expanded="false" aria-controls="animalMenu">
-          <span class="dot" id="animalDot" aria-hidden="true"></span>
+          <span class="animal-icon" id="animalDot" aria-hidden="true"></span>
           <span id="animalLabel"></span>
           <svg class="caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </button>
@@ -60,8 +60,6 @@
             <path d="m15.5 15.5 5 5" />
           </svg>
           <input id="query" name="q" type="text" placeholder="Search or type a URL" aria-label="Search or type a URL" spellcheck="false" />
-        </div>
-        <div class="composer-row">
           <button type="submit" class="send" id="send" aria-label="Search" disabled>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 19V5M5 12l7-7 7 7" />
@@ -71,7 +69,40 @@
       </form>
     </main>
 
-    <p class="hint" id="hint" aria-live="polite"></p>
+    <section class="market glass" id="market" aria-label="Market" hidden>
+      <div class="mk-head">
+        <span class="mk-sym" id="mkSym"></span>
+        <span class="mk-name" id="mkName"></span>
+      </div>
+      <div class="mk-quote">
+        <span class="mk-price" id="mkPrice">—</span>
+        <span class="mk-change" id="mkChange"></span>
+      </div>
+      <svg class="mk-chart" id="mkChart" viewBox="0 0 200 56" preserveAspectRatio="none" role="img" aria-label="">
+        <defs>
+          <linearGradient id="mkFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="currentColor" stop-opacity="0.28" />
+            <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <path id="mkArea" fill="url(#mkFill)" />
+        <path id="mkLine" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+        <title></title>
+        <g id="mkDay" visibility="hidden">
+          <rect id="mkDayRange" y="24" height="8" rx="4" fill="currentColor" opacity="0.28" />
+          <line id="mkDayPrev" y1="14" y2="42" stroke="rgba(255,255,255,0.4)" stroke-width="1" stroke-dasharray="2 2" vector-effect="non-scaling-stroke" />
+          <line id="mkDayOpen" y1="21" y2="35" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+          <line id="mkDayLast" y1="16" y2="40" stroke="currentColor" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+          <text id="mkDayLow" x="0" y="54" font-size="9" fill="rgba(226,232,245,0.45)"></text>
+          <text id="mkDayHigh" x="200" y="54" font-size="9" text-anchor="end" fill="rgba(226,232,245,0.45)"></text>
+        </g>
+        <line id="mkCursor" y1="0" y2="56" stroke="rgba(255,255,255,0.25)" stroke-width="1" vector-effect="non-scaling-stroke" visibility="hidden" />
+      </svg>
+      <div class="mk-foot">
+        <div class="mk-ranges" id="mkRanges" role="group" aria-label="Period"></div>
+        <span class="mk-period" id="mkPeriod"></span>
+      </div>
+    </section>
 
     <aside class="tweaks glass" id="tweaks" hidden aria-label="Tweaks">
       <div class="tweaks-head">
