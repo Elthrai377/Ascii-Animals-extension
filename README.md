@@ -5,7 +5,7 @@
 # ASCII Animals New Tab
 
 **A calm, animated new tab page for Chrome.**
-Pixel and ASCII animals drift behind a frosted-glass search bar. Feed the koi, startle the frogs, chase the crabs.
+Pixel and ASCII animals drift behind a frosted-glass search bar. Feed the koi, startle the frogs, scatter the shoals, make the dragons breathe fire.
 
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)
 [![Version](https://img.shields.io/github/v/release/Pawan-webdeveloper/Ascii-Animals-extension?label=version&color=8b5cf6)](https://github.com/Pawan-webdeveloper/Ascii-Animals-extension/releases)
@@ -36,15 +36,17 @@ Pixel and ASCII animals drift behind a frosted-glass search bar. Feed the koi, s
 
 ## Features
 
-- 🦋 **Seven animated scenes** — butterflies, koi, jellyfish, dragonflies, frogs, cranes and crabs, each with its own movement and personality.
+- 🦋 **Twelve animated scenes** — butterflies, koi, jellyfish, dragonflies, frogs, cranes, shoals of tiny fish, dragons, owls, bats, wolves that stop to howl and sleeping bears, each with its own movement, personality and a quiet ASCII setting (a meadow, a pond with lily pads, the deep sea, a marsh, a pond bank, the open sky, open water under shafts of light, mountains under drifting embers, a night wood, a cave, snowy hills, a forest at night).
 - 🖱️ **Interactive** — click empty space to feed the koi or startle the others. Some animals shy away from your cursor.
 - 🔍 **Glass search bar** — search with your default search engine or type a web address and press Enter.
 - 🔖 **Bookmarks bar** — a slim bookmarks bar across the top, with folders as drop-down menus (Chrome hides its own bar on custom new tab pages).
+- 📈 **Market widget** — a small glass card in the bottom-left corner that follows one stock or ETF listed on Euronext (the Amundi PEA Monde ETF, DCAM, by default): last price, today's move, the day's range (1D) and a 1M / 6M / 1Y / 2Y chart you can hover to read off a day's price. Prices come from Euronext itself.
 - 👋 **Greeting and clock** — a time-of-day greeting with your name, plus date and time (12 h or 24 h).
 - 🎛️ **Tweaks panel** — adjust speed, density, direction, size, cell size, ASCII trails, foreground blur and more.
+- 🌗 **Day and night** — colours shift with the hour, and switching animals dissolves one scene into the next through scrambling characters.
 - 🎲 **Random animal mode** — a different animal on every new tab, never the same one twice in a row.
 - ☁️ **Synced settings** — your choices follow you across Chrome on every device signed in to the same profile.
-- ♿ **Accessible** — keyboard shortcuts for everything, and it slows down when your system's *reduce motion* setting is on.
+- ♿ **Accessible** — full keyboard navigation, and it slows down when your system's *reduce motion* setting is on.
 - 🪶 **Lightweight** — plain HTML, CSS and JavaScript. No frameworks, no build step, no network requests.
 
 ## Gallery
@@ -56,8 +58,8 @@ Pixel and ASCII animals drift behind a frosted-glass search bar. Feed the koi, s
 | <img src="docs/screenshots/jellyfish.png" alt="Jellyfish scene" width="420" /> | <img src="docs/screenshots/dragonflies.png" alt="Dragonflies scene" width="420" /> |
 | **Frogs** | **Cranes** |
 | <img src="docs/screenshots/frogs.png" alt="Frogs scene" width="420" /> | <img src="docs/screenshots/cranes.png" alt="Cranes scene" width="420" /> |
-| **Crabs** | **Tweaks panel** |
-| <img src="docs/screenshots/crabs.png" alt="Crabs scene" width="420" /> | <img src="docs/screenshots/tweaks.png" alt="Tweaks panel open over the koi scene" width="420" /> |
+| **Tweaks panel** | |
+| <img src="docs/screenshots/tweaks.png" alt="Tweaks panel open over the koi scene" width="420" /> | |
 
 ## Installation
 
@@ -99,19 +101,24 @@ Open `chrome://extensions` and click **Remove** on *ASCII Animals New Tab*. Your
 
 ### Choosing an animal
 
-Click an animal in the bar at the top of the page, or press its number key:
+Pick an animal from the menu at the top left of the page:
 
-| Key | Animal | What a click does |
-| :-: | --- | --- |
-| `1` | 🦋 Butterflies | They scatter. They also flutter away from your cursor. |
-| `2` | 🐟 Koi | Drops food pellets. Nearby koi rush over, distant ones drift in, and they gather to eat. |
-| `3` | 🪼 Jellyfish | They pulse away from the spot. |
-| `4` | 🪰 Dragonflies | They dart off. They also avoid your cursor. |
-| `5` | 🐸 Frogs | They leap away. |
-| `6` | 🕊️ Cranes | They veer off course. |
-| `7` | 🦀 Crabs | They bolt away. They also scuttle away from your cursor. |
+| Animal | What a click does |
+| --- | --- |
+| 🦋 Butterflies | They scatter. They also flutter away from your cursor. |
+| 🐟 Koi | Drops food pellets. Nearby koi rush over, distant ones drift in, and they gather to eat. |
+| 🪼 Jellyfish | They pulse away from the spot. |
+| 🪰 Dragonflies | They dart off. They also avoid your cursor. |
+| 🐸 Frogs | They leap away. |
+| 🕊️ Cranes | They veer off course. |
+| 🐟 Fish | The shoal scatters, then regroups. Schools also part around your cursor. |
+| 🐉 Dragons | They breathe fire. Left alone, they still do now and then. |
+| 🦉 Owls | They spread their wings. Their eyes follow your cursor, and they blink. |
+| 🦇 Bats | They scatter. They also swerve away from your cursor. |
+| 🐺 Wolves | They break off their howl and run away. |
+| 🐻 Bears | They lift their head and open their eyes, then drift back to sleep. |
 
-You can also use the arrow keys, `Home` and `End` while the animal bar has focus.
+You can also use the arrow keys, `Home` and `End` while the animal menu is open.
 
 ### Searching
 
@@ -125,7 +132,6 @@ You can also use the arrow keys, `Home` and `End` while the animal bar has focus
 
 | Shortcut | Action |
 | --- | --- |
-| `1` – `7` | Switch animal |
 | `/` | Focus the search box |
 | `Enter` | Search / open the typed address |
 | `Esc` | Close the Tweaks panel or the animal menu |
@@ -140,6 +146,9 @@ Click **Tweaks** in the top-right corner to open the settings panel. Changes app
 | **You** | Your name | Adds your name to the greeting ("Good morning, Sam"). |
 | | 24-hour clock | Switches the clock between `1:40 PM` and `13:40`. |
 | | Show bookmarks bar | Shows or hides the bookmarks bar at the top of the page. |
+| **Market** | Show market widget | Shows or hides the stock / ETF card in the bottom-left corner. |
+| | Euronext code | The ISIN and market of the product to follow, as in its Euronext page address: `FR001400U5Q4-XPAR` is the Amundi PEA Monde ETF (DCAM) on Euronext Paris. |
+| | Label | The name shown on the card. Text before a `·` is shown in bold, for example `DCAM · Amundi PEA Monde`. |
 | **New tab** | Random animal each new tab | Picks a different animal on every new tab, never the same twice in a row. Turn it off to go back to your own pick. |
 | **Interaction** | Tap reach | How far a click reaches (and how far koi notice food). |
 | | Startle strength | How strongly animals react to clicks. |
@@ -152,7 +161,9 @@ Click **Tweaks** in the top-right corner to open the settings panel. Changes app
 | | Depth | How much near and far animals differ in size and brightness. |
 | | Cell size | The size of each pixel / ASCII cell. |
 | | ASCII trails | Leaves fading ASCII characters behind moving animals. |
-| | Foreground blur | Adds large, out-of-focus animals in front for a depth-of-field effect. |
+| | Foreground blur | Adds large, out-of-focus animals in front for a depth-of-field effect (dragons get small blurred ones far behind instead). |
+| | Scenery | Draws each animal's setting behind it. |
+| | Colours follow the time of day | Tints the animals and scenery for dawn, day, dusk and night (stars and fireflies come out after dark). The background stays black. |
 
 ## Permissions
 
@@ -165,11 +176,12 @@ The extension asks for as little as possible:
 | `search` | Sends searches to **your** default search engine instead of a hard-coded one. |
 | `favicon` | Shows the little icons next to your bookmarks. |
 | `bookmarks` | Reads your bookmarks to draw the bookmarks bar. |
+| `https://live.euronext.com/*` | Fetches the price history for the market widget. |
 
 ## Privacy
 
 - **No tracking, no analytics, no ads.**
-- **No network requests.** The fonts and all code ship inside the extension.
+- **One kind of network request:** the market widget asks Euronext for the price history of the product you chose, at most every 10 minutes while a new tab is open, without cookies. Turn the widget off in Tweaks and the extension makes no network requests at all. The fonts and all code ship inside the extension.
 - Settings are stored with `chrome.storage.sync`, which lives in your own Google account. Nothing is sent anywhere else.
 - Your bookmarks are read locally to draw the bookmarks bar and never leave your browser.
 
@@ -203,7 +215,7 @@ There's no build step. Edit the files and reload:
 
 You can also open `newtab.html` directly in a browser for quick UI work. Chrome-only features (bookmarks, default search engine, synced settings) are skipped and settings fall back to `localStorage`.
 
-**Adding a new animal:** add an entry to the `ANIMALS` array in `newtab.js` with an `id`, `label`, colour palette, default `direction`/`spread`, a `hint` and its draw and behaviour functions. It shows up in the animal menu automatically, and number keys are assigned in order.
+**Adding a new animal:** add an entry to the `ANIMALS` array in `newtab.js` with an `id`, `label`, colour palette, default `direction`/`spread` and its draw and behaviour functions. It shows up in the animal menu automatically.
 
 ## Troubleshooting
 
