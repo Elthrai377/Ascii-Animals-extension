@@ -40,6 +40,7 @@ Pixel and ASCII animals drift behind a frosted-glass search bar. Feed the koi, s
 - 🖱️ **Interactive** — click empty space to feed the koi or startle the others. Some animals shy away from your cursor.
 - 🔍 **Glass search bar** — search with your default search engine or type a web address and press Enter.
 - ⭐ **Top sites** — your most visited sites appear as shortcuts under the search bar.
+- 🔖 **Bookmarks bar** — a slim bookmarks bar across the top, with folders as drop-down menus (Chrome hides its own bar on custom new tab pages).
 - 👋 **Greeting and clock** — a time-of-day greeting with your name, plus date and time (12 h or 24 h).
 - 🎛️ **Tweaks panel** — adjust speed, density, direction, size, cell size, ASCII trails, foreground blur and more.
 - 🎲 **Random animal mode** — a different animal on every new tab, never the same one twice in a row.
@@ -140,6 +141,7 @@ Click **Tweaks** in the top-right corner to open the settings panel. Changes app
 | **You** | Your name | Adds your name to the greeting ("Good morning, Sam"). |
 | | 24-hour clock | Switches the clock between `1:40 PM` and `13:40`. |
 | | Show top sites | Shows or hides your most visited sites under the search bar. |
+| | Show bookmarks bar | Shows or hides the bookmarks bar at the top of the page. |
 | **New tab** | Random animal each new tab | Picks a different animal on every new tab, never the same twice in a row. Turn it off to go back to your own pick. |
 | **Interaction** | Tap reach | How far a click reaches (and how far koi notice food). |
 | | Startle strength | How strongly animals react to clicks. |
@@ -165,6 +167,7 @@ The extension asks for as little as possible:
 | `search` | Sends searches to **your** default search engine instead of a hard-coded one. |
 | `topSites` | Shows your most visited sites as shortcuts. |
 | `favicon` | Shows the little icons next to those shortcuts. |
+| `bookmarks` | Reads your bookmarks to draw the bookmarks bar. |
 
 ## Privacy
 
@@ -172,6 +175,7 @@ The extension asks for as little as possible:
 - **No network requests.** The fonts and all code ship inside the extension.
 - Settings are stored with `chrome.storage.sync`, which lives in your own Google account. Nothing is sent anywhere else.
 - Your top sites are read locally to draw the shortcuts and never leave your browser.
+- Your bookmarks are read locally to draw the bookmarks bar and never leave your browser.
 
 ## Project structure
 
@@ -201,7 +205,7 @@ There's no build step. Edit the files and reload:
 2. Make your changes to `newtab.html`, `newtab.css` or `newtab.js`.
 3. Click ↻ **reload** on the extension's card in `chrome://extensions`, then open a new tab.
 
-You can also open `newtab.html` directly in a browser for quick UI work. Chrome-only features (top sites, default search engine, synced settings) are skipped and settings fall back to `localStorage`.
+You can also open `newtab.html` directly in a browser for quick UI work. Chrome-only features (top sites, bookmarks, default search engine, synced settings) are skipped and settings fall back to `localStorage`.
 
 **Adding a new animal:** add an entry to the `ANIMALS` array in `newtab.js` with an `id`, `label`, colour palette, default `direction`/`spread`, a `hint` and its draw and behaviour functions. It shows up in the picker automatically, and number keys are assigned in order.
 

@@ -486,6 +486,7 @@ const DEFAULTS = {
   name: "",
   clock24: false,
   shortcuts: true,
+  bookmarks: true,
   density: 1,
   speed: 1,
   size: 1,
@@ -1292,6 +1293,267 @@ function renderShortcuts() {
 }
 
 /* =========================================================================
+   UI: bookmarks bar
+   Chrome hides its own bookmarks bar on overridden new tab pages unless it is
+   pinned open, so the page draws a slim one of its own from chrome.bookmarks.
+   ========================================================================= */
+
+const hasBookmarks = typeof chrome !== "undefined" && chrome.bookmarks && chrome.bookmarks.getTree;
+const FOLDER_SVG =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2.2h8.4A1.5 1.5 0 0 1 21 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg>';
+const CHEVRON_SVG =
+  '<svg class="bm-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+
+const bm = { barNodes: [], overflow: [], menus: [], renderTimer: 0 };
+
+function bookmarkLabel(node) {
+  const title = (node.title || "").trim();
+  if (title) return title;
+  if (!node.url) return "Untitled folder";
+  try {
+    return new URL(node.url).hostname.replace(/^www\./, "") || node.url;
+  } catch {
+    return node.url;
+  }
+}
+
+// Pages an extension page can't open with a plain link (chrome://, file://, ...)
+function needsTabsApi(url) {
+  return !/^(https?|ftp):/i.test(url);
+}
+
+function openBookmark(url, background) {
+  if (/^javascript:/i.test(url)) return; // bookmarklets can't run on this page
+  if (typeof chrome !== "undefined" && chrome.tabs) {
+    if (background) chrome.tabs.create({ url, active: false });
+    else chrome.tabs.update({ url });
+  } else if (background) {
+    window.open(url, "_blank", "noopener");
+  } else {
+    window.location.href = url;
+  }
+}
+
+function bookmarkEl(node, inMenu) {
+  let el;
+  if (node.url) {
+    el = document.createElement("a");
+    el.href = node.url;
+    el.title = `${node.title || ""}\n${node.url}`.trim();
+    if (/^javascript:/i.test(node.url)) el.title = "Bookmarklets can't run on the new tab page";
+    const icon = faviconUrl(node.url);
+    if (icon) {
+      const img = document.createElement("img");
+      img.src = icon;
+      img.alt = "";
+      img.loading = "lazy";
+      el.append(img);
+    }
+    const handle = (ev) => {
+      const background = ev.button === 1 || ev.ctrlKey || ev.metaKey;
+      if (!needsTabsApi(node.url) && !inMenu) return; // let the browser handle normal links
+      ev.preventDefault();
+      if (ev.type === "click" && ev.button !== 0) return;
+      openBookmark(node.url, background || ev.shiftKey);
+      if (!background) closeMenus();
+    };
+    el.addEventListener("click", handle);
+    el.addEventListener("auxclick", (ev) => ev.button === 1 && handle(ev));
+  } else {
+    el = document.createElement("button");
+    el.type = "button";
+    el.className = "bm-folder";
+    el.setAttribute("aria-haspopup", "menu");
+    el.title = node.title || "";
+    el.insertAdjacentHTML("afterbegin", FOLDER_SVG);
+  }
+  el.classList.add("bm-item");
+  const span = document.createElement("span");
+  span.textContent = bookmarkLabel(node);
+  el.append(span);
+  if (!node.url && inMenu) el.insertAdjacentHTML("beforeend", CHEVRON_SVG);
+  return el;
+}
+
+/* ---------- menus ---------- */
+
+function closeMenus(fromLevel = 0) {
+  while (bm.menus.length > fromLevel) {
+    const m = bm.menus.pop();
+    m.anchor.classList.remove("open");
+    m.anchor.setAttribute("aria-expanded", "false");
+    m.el.remove();
+  }
+}
+
+function openMenu(children, anchor, level) {
+  closeMenus(level);
+  const menu = document.createElement("div");
+  menu.className = "bm-menu";
+  menu.setAttribute("role", "menu");
+
+  if (!children.length) {
+    const empty = document.createElement("div");
+    empty.className = "bm-empty";
+    empty.textContent = "(empty)";
+    menu.append(empty);
+  }
+  for (const child of children) {
+    const row = bookmarkEl(child, true);
+    row.setAttribute("role", "menuitem");
+    if (child.url) {
+      row.addEventListener("pointerenter", () => closeMenus(level + 1));
+    } else {
+      const open = () => {
+        if (bm.menus[level + 1] && bm.menus[level + 1].anchor === row) return;
+        openMenu(child.children || [], row, level + 1);
+      };
+      row.addEventListener("pointerenter", open);
+      row.addEventListener("click", open);
+    }
+    menu.append(row);
+  }
+
+  document.body.append(menu);
+  anchor.classList.add("open");
+  anchor.setAttribute("aria-expanded", "true");
+  bm.menus.push({ el: menu, anchor });
+
+  // place it: below the bar for the first level, beside the row for submenus
+  const a = anchor.getBoundingClientRect();
+  const w = menu.offsetWidth;
+  const h = menu.offsetHeight;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  let x, y;
+  if (level === 0) {
+    x = Math.min(a.left, vw - w - 8);
+    y = a.bottom + 4;
+  } else {
+    x = a.right + 2;
+    if (x + w > vw - 8) x = a.left - w - 2;
+    y = a.top - 4;
+  }
+  y = Math.min(y, vh - h - 8);
+  menu.style.left = `${Math.max(8, x)}px`;
+  menu.style.top = `${Math.max(8, y)}px`;
+}
+
+function toggleBarMenu(children, anchor) {
+  if (bm.menus[0] && bm.menus[0].anchor === anchor) closeMenus();
+  else openMenu(children, anchor, 0);
+}
+
+function wireBarFolder(el, getChildren) {
+  el.addEventListener("click", () => toggleBarMenu(getChildren(), el));
+  // like Chrome: once a menu is open, hovering another folder switches to it
+  el.addEventListener("pointerenter", () => {
+    if (bm.menus.length && bm.menus[0].anchor !== el) openMenu(getChildren(), el, 0);
+  });
+}
+
+/* ---------- bar ---------- */
+
+function layoutBookmarks() {
+  const items = $("bmItems");
+  const more = $("bmMore");
+  const kids = [...items.children];
+  kids.forEach((k) => (k.hidden = false));
+  more.hidden = true;
+  const fits = () => {
+    const limit = items.clientWidth;
+    let cut = kids.length;
+    for (let i = 0; i < kids.length; i++) {
+      if (kids[i].offsetLeft + kids[i].offsetWidth > limit + 1) {
+        cut = i;
+        break;
+      }
+    }
+    return cut;
+  };
+  let cut = fits();
+  if (cut < kids.length) {
+    more.hidden = false;
+    cut = fits();
+  }
+  kids.forEach((k, i) => (k.hidden = i >= cut));
+  bm.overflow = bm.barNodes.slice(cut);
+  if (bm.menus[0] && bm.menus[0].anchor.hidden) closeMenus();
+}
+
+function renderBookmarks() {
+  const bar = $("bmBar");
+  const on = hasBookmarks && settings.bookmarks;
+  bar.hidden = !on;
+  document.body.classList.toggle("bm-on", on);
+  if (!on) {
+    closeMenus();
+    return;
+  }
+  chrome.bookmarks.getTree((tree) => {
+    const roots = (tree && tree[0] && tree[0].children) || [];
+    const barFolder = roots.find((n) => n.id === "1") || roots[0];
+    const otherFolder = roots.find((n) => n.id === "2") || roots[1];
+    closeMenus();
+
+    const items = $("bmItems");
+    items.replaceChildren();
+    bm.barNodes = (barFolder && barFolder.children) || [];
+    for (const node of bm.barNodes) {
+      const el = bookmarkEl(node, false);
+      if (!node.url) wireBarFolder(el, () => node.children || []);
+      items.append(el);
+    }
+    if (!bm.barNodes.length) {
+      const empty = document.createElement("span");
+      empty.className = "bm-empty";
+      empty.textContent = "Bookmarks you add to the bookmarks bar show up here";
+      items.append(empty);
+      bm.barNodes = [null];
+    }
+
+    const other = $("bmOther");
+    other.replaceChildren();
+    if (otherFolder && otherFolder.children && otherFolder.children.length) {
+      const el = bookmarkEl({ title: otherFolder.title || "Other bookmarks" }, false);
+      wireBarFolder(el, () => otherFolder.children);
+      other.append(el);
+    }
+    other.hidden = !other.children.length;
+
+    layoutBookmarks();
+  });
+}
+
+function scheduleBookmarksRender() {
+  clearTimeout(bm.renderTimer);
+  bm.renderTimer = setTimeout(renderBookmarks, 120);
+}
+
+function setupBookmarks() {
+  if (!hasBookmarks) {
+    $("bmBar").hidden = true;
+    return;
+  }
+  wireBarFolder($("bmMore"), () => bm.overflow.filter(Boolean));
+  for (const evt of ["onCreated", "onRemoved", "onChanged", "onMoved", "onChildrenReordered", "onImportEnded"]) {
+    if (chrome.bookmarks[evt]) chrome.bookmarks[evt].addListener(scheduleBookmarksRender);
+  }
+  window.addEventListener("resize", () => {
+    closeMenus();
+    if (settings.bookmarks) layoutBookmarks();
+  });
+  document.addEventListener("pointerdown", (ev) => {
+    if (bm.menus.length && !ev.target.closest(".bm-menu, .bm-folder, .bm-more")) closeMenus();
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && bm.menus.length) closeMenus();
+  });
+  window.addEventListener("blur", () => closeMenus());
+  renderBookmarks();
+}
+
+/* =========================================================================
    UI: animal picker
    ========================================================================= */
 
@@ -1364,6 +1626,7 @@ const CONTROLS = [
   { key: "name", label: "Your name", type: "text", placeholder: "Shown in the greeting" },
   { key: "clock24", label: "24-hour clock", type: "switch" },
   { key: "shortcuts", label: "Show top sites", type: "switch" },
+  { key: "bookmarks", label: "Show bookmarks bar", type: "switch" },
   { section: "New tab" },
   { key: "random", label: "Random animal each new tab", type: "switch" },
   { section: "Interaction" },
@@ -1403,6 +1666,7 @@ function onSettingChanged(key) {
   }
   if (key === "name" || key === "clock24") updateClock();
   if (key === "shortcuts") renderShortcuts();
+  if (key === "bookmarks") renderBookmarks();
 }
 
 function buildTweaks() {
@@ -1486,6 +1750,7 @@ function buildTweaks() {
     syncPopulation();
     updateClock();
     renderShortcuts();
+    renderBookmarks();
     syncTweaks();
   });
   document.addEventListener("keydown", (ev) => {
@@ -1577,6 +1842,7 @@ async function boot() {
   syncPicker(false);
   setupComposer();
   renderShortcuts();
+  setupBookmarks();
   updateClock();
   let clockTimer = setInterval(updateClock, 1000);
   showHint();
@@ -1600,7 +1866,7 @@ async function boot() {
   // taps on empty space feed or startle the animals
   window.addEventListener("pointerdown", (ev) => {
     if (ev.button !== 0 || !ev.isPrimary) return;
-    if (ev.target.closest(".glass, .tweaks, a, button, input, label")) return;
+    if (ev.target.closest(".glass, .tweaks, .bm-bar, .bm-menu, a, button, input, label")) return;
     if (document.activeElement && isTyping(document.activeElement)) document.activeElement.blur();
     tap(ev.clientX * R.dpr, ev.clientY * R.dpr);
   });
@@ -1642,6 +1908,7 @@ async function boot() {
       syncPicker();
       updateClock();
       renderShortcuts();
+      renderBookmarks();
     });
   }
 
