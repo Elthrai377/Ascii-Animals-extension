@@ -5,7 +5,7 @@
 # ASCII Animals New Tab
 
 **A calm, animated new tab page for Chrome.**
-Pixel and ASCII animals drift behind a frosted-glass search bar. Feed the koi, startle the frogs, scatter the shoals, make the dragons breathe fire.
+Cute pixel and ASCII animals drift slowly behind a frosted-glass search bar. Grow a flower for the butterflies, feed the koi, toss a fly to the frogs, light a lantern for the bats.
 
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)
 [![Version](https://img.shields.io/github/v/release/Pawan-webdeveloper/Ascii-Animals-extension?label=version&color=8b5cf6)](https://github.com/Pawan-webdeveloper/Ascii-Animals-extension/releases)
@@ -13,7 +13,7 @@ Pixel and ASCII animals drift behind a frosted-glass search bar. Feed the koi, s
 [![Vanilla JS](https://img.shields.io/badge/Vanilla-JavaScript-F7DF1E?logo=javascript&logoColor=black)](newtab.js)
 [![No tracking](https://img.shields.io/badge/tracking-none-0ea5e9)](#privacy)
 
-<img src="docs/screenshots/demo.gif" alt="Demo: switching between butterflies, koi, jellyfish, dragonflies, frogs, cranes and crabs" width="800" />
+<img src="docs/screenshots/demo.gif" alt="Demo: the animals and what a click does for each" width="800" />
 
 </div>
 
@@ -36,8 +36,9 @@ Pixel and ASCII animals drift behind a frosted-glass search bar. Feed the koi, s
 
 ## Features
 
-- 🦋 **Twelve animated scenes** — butterflies, koi, jellyfish, dragonflies, frogs, cranes, shoals of tiny fish, dragons, owls, bats, wolves that stop to howl and sleeping bears, each with its own movement, personality and a quiet ASCII setting (a meadow, a pond with lily pads, the deep sea, a marsh, a pond bank, the open sky, open water under shafts of light, mountains under drifting embers, a night wood, a cave, snowy hills, a forest at night).
-- 🖱️ **Interactive** — click empty space to feed the koi or startle the others. Some animals shy away from your cursor.
+- 🦋 **Nine gentle animals** — butterflies, koi, jellyfish, dragonflies, frogs, cranes, little fish, dragons and bats: simple, slow and calm.
+- 🌌 **OLED scenery** — a pure black background (OLED screens switch those pixels off) with a simple, colourful setting for each animal: a night meadow, a pond under the moon, the deep sea glowing with plankton, a marsh with fireflies, a lily pond in the rain, a red sun over the mountains, a reef, a dark forest seen from above, a full moon.
+- 🖱️ **One interaction per animal** — click empty space and each animal does something of its own (see the table below).
 - 🔍 **Glass search bar** — search with your default search engine or type a web address and press Enter.
 - 🔖 **Bookmarks bar** — a slim bookmarks bar across the top, with folders as drop-down menus (Chrome hides its own bar on custom new tab pages).
 - 📈 **Market widget** — a small glass card in the bottom-left corner that follows one stock or ETF listed on Euronext (the Amundi PEA Monde ETF, DCAM, by default): last price, today's move, the day's range (1D) and a 1M / 6M / 1Y / 2Y chart you can hover to read off a day's price. Prices come from Euronext itself.
@@ -47,19 +48,17 @@ Pixel and ASCII animals drift behind a frosted-glass search bar. Feed the koi, s
 - 🎲 **Random animal mode** — a different animal on every new tab, never the same one twice in a row.
 - ☁️ **Synced settings** — your choices follow you across Chrome on every device signed in to the same profile.
 - ♿ **Accessible** — full keyboard navigation, and it slows down when your system's *reduce motion* setting is on.
-- 🪶 **Lightweight** — plain HTML, CSS and JavaScript. No frameworks, no build step, no network requests.
+- 🪶 **Lightweight** — plain HTML, CSS and JavaScript. No frameworks, no build step.
 
 ## Gallery
 
-| Butterflies | Koi |
-| :---: | :---: |
-| <img src="docs/screenshots/butterflies.png" alt="Butterflies scene" width="420" /> | <img src="docs/screenshots/koi.png" alt="Koi scene" width="420" /> |
-| **Jellyfish** | **Dragonflies** |
-| <img src="docs/screenshots/jellyfish.png" alt="Jellyfish scene" width="420" /> | <img src="docs/screenshots/dragonflies.png" alt="Dragonflies scene" width="420" /> |
-| **Frogs** | **Cranes** |
-| <img src="docs/screenshots/frogs.png" alt="Frogs scene" width="420" /> | <img src="docs/screenshots/cranes.png" alt="Cranes scene" width="420" /> |
-| **Tweaks panel** | |
-| <img src="docs/screenshots/tweaks.png" alt="Tweaks panel open over the koi scene" width="420" /> | |
+| Butterflies | Koi | Jellyfish |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/butterflies.png" alt="A flower grown from the bottom of the screen, with a butterfly resting on it" width="280" /> | <img src="docs/screenshots/koi.png" alt="Koi gathering to eat" width="280" /> | <img src="docs/screenshots/jellyfish.png" alt="Jellyfish lit up by a ring of light" width="280" /> |
+| **Dragonflies** | **Frogs** | **Cranes** |
+| <img src="docs/screenshots/dragonflies.png" alt="Dragonflies hovering round a dewdrop" width="280" /> | <img src="docs/screenshots/frogs.png" alt="A frog catching a fly with its tongue" width="280" /> | <img src="docs/screenshots/cranes.png" alt="Cranes flying in a V" width="280" /> |
+| **Fish** | **Dragons** | **Bats** |
+| <img src="docs/screenshots/fish.png" alt="A school of little fish" width="280" /> | <img src="docs/screenshots/dragons.png" alt="A dragon breathing fire" width="280" /> | <img src="docs/screenshots/bats.png" alt="Bats circling a paper lantern" width="280" /> |
 
 ## Installation
 
@@ -105,18 +104,15 @@ Pick an animal from the menu at the top left of the page:
 
 | Animal | What a click does |
 | --- | --- |
-| 🦋 Butterflies | They scatter. They also flutter away from your cursor. |
-| 🐟 Koi | Drops food pellets. Nearby koi rush over, distant ones drift in, and they gather to eat. |
-| 🪼 Jellyfish | They pulse away from the spot. |
-| 🪰 Dragonflies | They dart off. They also avoid your cursor. |
-| 🐸 Frogs | They leap away. |
-| 🕊️ Cranes | They veer off course. |
-| 🐟 Fish | The shoal scatters, then regroups. Schools also part around your cursor. |
-| 🐉 Dragons | They breathe fire. Left alone, they still do now and then. |
-| 🦉 Owls | They spread their wings. Their eyes follow your cursor, and they blink. |
-| 🦇 Bats | They scatter. They also swerve away from your cursor. |
-| 🐺 Wolves | They break off their howl and run away. |
-| 🐻 Bears | They lift their head and open their eyes, then drift back to sleep. |
+| 🦋 Butterflies | A flower grows up from the bottom of the screen to where you clicked: the stem rises, its leaves unfold, then the bloom opens and one to three butterflies come to rest on it. |
+| 🐟 Koi | Drops food pellets. Koi swim over, gather and eat, with a little bubble at each bite. |
+| 🪼 Jellyfish | A ring of light spreads through the water. Each jellyfish it touches lights up and pulses, then glows on softly. |
+| 🪰 Dragonflies | A dewdrop glints where you click. The nearest dragonflies come and hover round it, looking, then dart away. |
+| 🐸 Frogs | A fly buzzes about where you click. The nearest frog swims up and catches it with its tongue, then a heart pops up. |
+| 🕊️ Cranes | The nearest crane takes the lead and the others fall in behind it in a V, their wingbeats rippling down the line. |
+| 🐟 Fish | A fishing hook drops in on a line from the top of the screen. A fish swims up, sniffs the worm (?), bites, and gets yanked straight up and off the screen, flailing (!). The rest of the school bolts; a new fish swims in a little later. |
+| 🐉 Dragons | Dragons with bat-like wings (arm, thumb claw, four long fingers, scalloped membrane) glide calmly over a dark forest seen from above. Click a tree and the nearest dragon breathes fire on it: the crown catches, and the fire spreads from tree to tree, with flames, embers and smoke. The burnt trees slowly grow green again. Click elsewhere and the dragon simply breathes fire there; the fire never reaches another dragon. |
+| 🦇 Bats | A paper lantern lights up. The bats nearby circle round it in its warm glow, then fly off when it fades. |
 
 You can also use the arrow keys, `Home` and `End` while the animal menu is open.
 
@@ -150,8 +146,8 @@ Click **Tweaks** in the top-right corner to open the settings panel. Changes app
 | | Euronext code | The ISIN and market of the product to follow, as in its Euronext page address: `FR001400U5Q4-XPAR` is the Amundi PEA Monde ETF (DCAM) on Euronext Paris. |
 | | Label | The name shown on the card. Text before a `·` is shown in bold, for example `DCAM · Amundi PEA Monde`. |
 | **New tab** | Random animal each new tab | Picks a different animal on every new tab, never the same twice in a row. Turn it off to go back to your own pick. |
-| **Interaction** | Tap reach | How far a click reaches (and how far koi notice food). |
-| | Startle strength | How strongly animals react to clicks. |
+| **Interaction** | Tap reach | How far a click reaches (how far koi notice food, how far the fish burst away). |
+| | Startle strength | How strongly animals react when they are startled. |
 | **Movement** | Density | How many animals are on screen. |
 | | Speed | How fast they move. |
 | | Direction | The main direction of travel (remembered per animal). |
@@ -161,7 +157,7 @@ Click **Tweaks** in the top-right corner to open the settings panel. Changes app
 | | Depth | How much near and far animals differ in size and brightness. |
 | | Cell size | The size of each pixel / ASCII cell. |
 | | ASCII trails | Leaves fading ASCII characters behind moving animals. |
-| | Foreground blur | Adds large, out-of-focus animals in front for a depth-of-field effect (dragons get small blurred ones far behind instead). |
+| | Foreground blur | Adds large, out-of-focus animals in front for a depth-of-field effect (dragons have no blurred animals). |
 | | Scenery | Draws each animal's setting behind it. |
 | | Colours follow the time of day | Tints the animals and scenery for dawn, day, dusk and night (stars and fireflies come out after dark). The background stays black. |
 
