@@ -5,7 +5,7 @@
 # ASCII Animals New Tab
 
 **A calm, animated new tab page for Chrome.**
-Cute pixel and ASCII animals drift slowly behind a frosted-glass search bar. Grow a flower for the butterflies, feed the koi, toss a fly to the frogs, light a lantern for the bats.
+Cute pixel and ASCII animals drift slowly behind a frosted-glass search bar. Grow a flower for the butterflies, feed the koi, toss a fly to the frogs, lower a lantern for the bats.
 
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)
 [![Version](https://img.shields.io/github/v/release/Pawan-webdeveloper/Ascii-Animals-extension?label=version&color=8b5cf6)](https://github.com/Pawan-webdeveloper/Ascii-Animals-extension/releases)
@@ -36,12 +36,12 @@ Cute pixel and ASCII animals drift slowly behind a frosted-glass search bar. Gro
 
 ## Features
 
-- 🦋 **Nine gentle animals** — butterflies, koi, jellyfish, dragonflies, frogs, cranes, little fish, dragons and bats: simple, slow and calm.
-- 🌌 **OLED scenery** — a pure black background (OLED screens switch those pixels off) with a simple, colourful setting for each animal: a night meadow, a pond under the moon, the deep sea glowing with plankton, a marsh with fireflies, a lily pond in the rain, a red sun over the mountains, a reef, a dark forest seen from above, a full moon.
+- 🦋 **Eighteen gentle animals** — butterflies, koi, jellyfish, dragonflies, frogs, cranes, little fish, dragons, bats, manta rays, axolotls, hummingbirds, giant squid, humpback whales, phoenixes, seahorses, fireflies and sea turtles: simple, slow and calm, drawn on a fine grid with a soft glow around them.
+- 🌌 **OLED scenery** — a pure black background (OLED screens switch those pixels off) with a colourful, living setting for each animal: a garden of glowing flowers, a pond with lotus and fallen petals, the deep sea with anemones, a lake edge with reeds and a crescent moon, lily pads in the rain, a red sun over misty mountains, a coral wall with the midday sun raining through and a far school turning like a mirror, a dark forest and its river seen from above, a fortress of needles and a broken aqueduct under a blood moon, open ocean under the bright window of the surface, a boat crossing it, a drowned temple in a single shaft of daylight, a tropical garden under a violet moon, a colossal eye watching a lone diver on a wreck, the underside of the polar ice pierced by light, a sun breaking through a canyon of burning clouds, a seagrass meadow, a misty wood with glowing mushrooms, and a sunlit lagoon.
 - 🖱️ **One interaction per animal** — click empty space and each animal does something of its own (see the table below).
 - 🔍 **Glass search bar** — search with your default search engine or type a web address and press Enter.
 - 🔖 **Bookmarks bar** — a slim bookmarks bar across the top, with folders as drop-down menus (Chrome hides its own bar on custom new tab pages).
-- 📈 **Market widget** — a small glass card in the bottom-left corner that follows one stock or ETF listed on Euronext (the Amundi PEA Monde ETF, DCAM, by default): last price, today's move, the day's range (1D) and a 1M / 6M / 1Y / 2Y chart you can hover to read off a day's price. Prices come from Euronext itself.
+- 📈 **Market widgets** — two small glass cards in the bottom-left corner that follow stocks or ETFs listed on Euronext: the Amundi PEA Monde ETF (DCAM) and Orange (ORA, `FR0000133308-XPAR`, the product at `https://www.boursorama.com/cours/1rPORA/`). Each card has its own last price, today's move, intraday chart for 1D and 1M / 6M / 1Y / 2Y chart you can hover to read off the time or a day's price. Products without intraday data fall back to the day's range on 1D. Prices come from Euronext itself.
 - 👋 **Greeting and clock** — a time-of-day greeting with your name, plus date and time (12 h or 24 h).
 - 🎛️ **Tweaks panel** — adjust speed, density, direction, size, cell size, ASCII trails, foreground blur and more.
 - 🌗 **Day and night** — colours shift with the hour, and switching animals dissolves one scene into the next through scrambling characters.
@@ -58,7 +58,13 @@ Cute pixel and ASCII animals drift slowly behind a frosted-glass search bar. Gro
 | **Dragonflies** | **Frogs** | **Cranes** |
 | <img src="docs/screenshots/dragonflies.png" alt="Dragonflies hovering round a dewdrop" width="280" /> | <img src="docs/screenshots/frogs.png" alt="A frog catching a fly with its tongue" width="280" /> | <img src="docs/screenshots/cranes.png" alt="Cranes flying in a V" width="280" /> |
 | **Fish** | **Dragons** | **Bats** |
-| <img src="docs/screenshots/fish.png" alt="A school of little fish" width="280" /> | <img src="docs/screenshots/dragons.png" alt="A dragon breathing fire" width="280" /> | <img src="docs/screenshots/bats.png" alt="Bats circling a paper lantern" width="280" /> |
+| <img src="docs/screenshots/fish.png" alt="Blue tangs, anthias, butterflyfish and fusiliers along a sunlit reef wall" width="280" /> | <img src="docs/screenshots/dragons.png" alt="A dragon breathing fire" width="280" /> | <img src="docs/screenshots/bats.png" alt="Black and crimson bats before a gothic fortress and a blood moon" width="280" /> |
+| **Manta** | **Axolotl** | **Hummingbird** |
+| <img src="docs/screenshots/manta.png" alt="Manta rays under the bright window of the surface" width="280" /> | <img src="docs/screenshots/axolotl.png" alt="Axolotls in the shaft of light of a drowned temple" width="280" /> | <img src="docs/screenshots/hummingbird.png" alt="A hummingbird sipping from a hanging nectar blossom" width="280" /> |
+| **Giant squid** | **Whale** | **Phoenix** |
+| <img src="docs/screenshots/squid.png" alt="A colossal eye staring at a diver with a lamp" width="280" /> | <img src="docs/screenshots/whale.png" alt="Humpback whales swimming under the polar ice" width="280" /> | <img src="docs/screenshots/phoenix.png" alt="A great phoenix with spread wings in front of the sun" width="280" /> |
+| **Seahorse** | **Fireflies** | **Sea turtle** |
+| <img src="docs/screenshots/seahorse.png" alt="Seahorses in a seagrass meadow lit by low golden sun" width="280" /> | <img src="docs/screenshots/fireflies.png" alt="Synchronized fireflies pulsing in a midnight forest" width="280" /> | <img src="docs/screenshots/turtle.png" alt="Sea turtles gliding through a sunlit rock arch" width="280" /> |
 
 ## Installation
 
@@ -104,15 +110,24 @@ Pick an animal from the menu at the top left of the page:
 
 | Animal | What a click does |
 | --- | --- |
-| 🦋 Butterflies | A flower grows up from the bottom of the screen to where you clicked: the stem rises, its leaves unfold, then the bloom opens and one to three butterflies come to rest on it. |
+| 🦋 Butterflies | A flower grows up from the bottom of the screen to where you clicked: the stem rises, its leaves unfold, then the bloom opens. Only then do one to three butterflies set off to rest on it. |
 | 🐟 Koi | Drops food pellets. Koi swim over, gather and eat, with a little bubble at each bite. |
 | 🪼 Jellyfish | A ring of light spreads through the water. Each jellyfish it touches lights up and pulses, then glows on softly. |
-| 🪰 Dragonflies | A dewdrop glints where you click. The nearest dragonflies come and hover round it, looking, then dart away. |
+| 🪰 Dragonflies | A blade of grass grows and a dewdrop glints at its tip where you click. The nearest dragonflies come and hover round it, looking, then dart away. |
 | 🐸 Frogs | A fly buzzes about where you click. The nearest frog swims up and catches it with its tongue, then a heart pops up. |
 | 🕊️ Cranes | The nearest crane takes the lead and the others fall in behind it in a V, their wingbeats rippling down the line. |
 | 🐟 Fish | A fishing hook drops in on a line from the top of the screen. A fish swims up, sniffs the worm (?), bites, and gets yanked straight up and off the screen, flailing (!). The rest of the school bolts; a new fish swims in a little later. |
-| 🐉 Dragons | Dragons with bat-like wings (arm, thumb claw, four long fingers, scalloped membrane) glide calmly over a dark forest seen from above. Click a tree and the nearest dragon breathes fire on it: the crown catches, and the fire spreads from tree to tree, with flames, embers and smoke. The burnt trees slowly grow green again. Click elsewhere and the dragon simply breathes fire there; the fire never reaches another dragon. |
-| 🦇 Bats | A paper lantern lights up. The bats nearby circle round it in its warm glow, then fly off when it fades. |
+| 🐉 Dragons | Dragons with bat-like wings (arm, thumb claw, four long fingers, scalloped membrane) glide calmly over a dark forest seen from above. Click a tree and a well-placed dragon lines up, then breathes fire on it (one dragon at a time): the crown catches, and the fire spreads from tree to tree, with flames, embers and smoke, until the river stops it. The burnt trees slowly grow green again. Click elsewhere and the dragon simply breathes fire there; the fire never reaches another dragon. |
+| 🦇 Bats | A wrought-iron lantern is let down on its chain, a blood-red flame inside. The black bats nearby, with crimson wings, wheel round it, then fly off when it fades. |
+| 🌊 Manta | A small galaxy of glowing plankton opens in the water, its arms turning. Nearby manta rays curve smoothly around it, lighting up their wing edges and leaving sparkling wakes. |
+| 🌸 Axolotl | A glowing marimo moss ball settles gently with rising bubbles. The nearest axolotl paddles over, boops it with its snout so it rolls away, flares its feathery gills bright and pops a heart. |
+| 🌺 Hummingbird | A vine comes down from the top of the screen and a trumpet flower opens at its end. The moment it blooms, up to four hummingbirds rush over: two drink at once while the others hover behind for their turn, then each pops a heart and darts away. |
+| 🦑 Giant squid | The nearest squid blasts a cloud of ink and jets off. The colossal eye turns to the spot at once, its pupil shrinking to a pinprick; the diver's lamp falters and swings round, and the arms begin to rise. |
+| 🐋 Whale | The nearest humpback sings: rings of light spread through the water and a burst of bubbles races up to the ice. The other whale lights up and answers when the song reaches it. |
+| 🔥 Phoenix | A spark becomes a little bird of fire that climbs to the great phoenix and is taken in. Its wings open wide, the sun flares over the clouds and burning feathers fall. |
+| 🪸 Seahorse | A glowing branching coral sprouts. The nearest seahorse drifts over, curls its prehensile tail around it, and pops a heart. |
+| ✨ Fireflies | A golden chime wave spreads across the clearing, drawing nearby fireflies into a slow swirl and synchronizing the swarm to flash brightly in unison. |
+| 🐢 Sea turtle | A giant iridescent bubble bobs upward. The nearest sea turtle swims over and boops it with its snout, popping it into sparkling droplets and a heart. |
 
 You can also use the arrow keys, `Home` and `End` while the animal menu is open.
 
@@ -145,6 +160,9 @@ Click **Tweaks** in the top-right corner to open the settings panel. Changes app
 | **Market** | Show market widget | Shows or hides the stock / ETF card in the bottom-left corner. |
 | | Euronext code | The ISIN and market of the product to follow, as in its Euronext page address: `FR001400U5Q4-XPAR` is the Amundi PEA Monde ETF (DCAM) on Euronext Paris. |
 | | Label | The name shown on the card. Text before a `·` is shown in bold, for example `DCAM · Amundi PEA Monde`. |
+| **Orange market** | Show Orange widget | Shows or hides the second stock card, independently of the first one. |
+| | Orange Euronext code | The ISIN and market of the Orange share, `FR0000133308-XPAR` (ORA on Euronext Paris, also identified as `1rPORA` on Boursorama). |
+| | Orange label | The name shown on the second card, `ORA · ORANGE` by default. |
 | **New tab** | Random animal each new tab | Picks a different animal on every new tab, never the same twice in a row. Turn it off to go back to your own pick. |
 | **Interaction** | Tap reach | How far a click reaches (how far koi notice food, how far the fish burst away). |
 | | Startle strength | How strongly animals react when they are startled. |
@@ -155,7 +173,7 @@ Click **Tweaks** in the top-right corner to open the settings panel. Changes app
 | | Sway | How much they wobble and drift as they go. |
 | **Look** | Size | How big the animals are. |
 | | Depth | How much near and far animals differ in size and brightness. |
-| | Cell size | The size of each pixel / ASCII cell. |
+| | Cell size | The size of each pixel / ASCII cell. Smaller cells show finer details (6 px by default); the animals keep their size. |
 | | ASCII trails | Leaves fading ASCII characters behind moving animals. |
 | | Foreground blur | Adds large, out-of-focus animals in front for a depth-of-field effect (dragons have no blurred animals). |
 | | Scenery | Draws each animal's setting behind it. |
@@ -172,12 +190,12 @@ The extension asks for as little as possible:
 | `search` | Sends searches to **your** default search engine instead of a hard-coded one. |
 | `favicon` | Shows the little icons next to your bookmarks. |
 | `bookmarks` | Reads your bookmarks to draw the bookmarks bar. |
-| `https://live.euronext.com/*` | Fetches the price history for the market widget. |
+| `https://live.euronext.com/*` | Fetches the daily price history and intraday charts for the market widgets. |
 
 ## Privacy
 
 - **No tracking, no analytics, no ads.**
-- **One kind of network request:** the market widget asks Euronext for the price history of the product you chose, at most every 10 minutes while a new tab is open, without cookies. Turn the widget off in Tweaks and the extension makes no network requests at all. The fonts and all code ship inside the extension.
+- **Network requests go only to Euronext:** the market widgets ask Euronext for the daily price history and intraday charts of the products you chose, at most every 10 minutes while a new tab is open, without cookies. Turn the widgets off in Tweaks and the extension makes no network requests at all. The fonts and all code ship inside the extension.
 - Settings are stored with `chrome.storage.sync`, which lives in your own Google account. Nothing is sent anywhere else.
 - Your bookmarks are read locally to draw the bookmarks bar and never leave your browser.
 
@@ -197,6 +215,7 @@ Ascii-Animals-extension/
 ### How it works
 
 - Each animal is drawn procedurally onto a grid of cells on a `<canvas>`. Every cell is either a solid pixel or an ASCII character, which gives the mixed pixel / text look.
+- Everything in the scenery that never moves is painted once and then copied every frame; only what sways, drifts or twinkles is drawn live.
 - A second canvas holds the blurred foreground animals (the *Foreground blur* option).
 - The frosted-glass surfaces use `backdrop-filter` plus an SVG displacement filter to bend what's behind them.
 - Animation runs on `requestAnimationFrame` with frame-rate-independent movement, and respects `prefers-reduced-motion`.

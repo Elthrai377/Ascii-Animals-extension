@@ -69,40 +69,77 @@
       </form>
     </main>
 
-    <section class="market glass" id="market" aria-label="Market" hidden>
-      <div class="mk-head">
-        <span class="mk-sym" id="mkSym"></span>
-        <span class="mk-name" id="mkName"></span>
-      </div>
-      <div class="mk-quote">
-        <span class="mk-price" id="mkPrice">—</span>
-        <span class="mk-change" id="mkChange"></span>
-      </div>
-      <svg class="mk-chart" id="mkChart" viewBox="0 0 200 56" preserveAspectRatio="none" role="img" aria-label="">
-        <defs>
-          <linearGradient id="mkFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="currentColor" stop-opacity="0.28" />
-            <stop offset="1" stop-color="currentColor" stop-opacity="0" />
-          </linearGradient>
-        </defs>
-        <path id="mkArea" fill="url(#mkFill)" />
-        <path id="mkLine" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
-        <title></title>
-        <g id="mkDay" visibility="hidden">
-          <rect id="mkDayRange" y="24" height="8" rx="4" fill="currentColor" opacity="0.28" />
-          <line id="mkDayPrev" y1="14" y2="42" stroke="rgba(255,255,255,0.4)" stroke-width="1" stroke-dasharray="2 2" vector-effect="non-scaling-stroke" />
-          <line id="mkDayOpen" y1="21" y2="35" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" vector-effect="non-scaling-stroke" />
-          <line id="mkDayLast" y1="16" y2="40" stroke="currentColor" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke" />
-          <text id="mkDayLow" x="0" y="54" font-size="9" fill="rgba(226,232,245,0.45)"></text>
-          <text id="mkDayHigh" x="200" y="54" font-size="9" text-anchor="end" fill="rgba(226,232,245,0.45)"></text>
-        </g>
-        <line id="mkCursor" y1="0" y2="56" stroke="rgba(255,255,255,0.25)" stroke-width="1" vector-effect="non-scaling-stroke" visibility="hidden" />
-      </svg>
-      <div class="mk-foot">
-        <div class="mk-ranges" id="mkRanges" role="group" aria-label="Period"></div>
-        <span class="mk-period" id="mkPeriod"></span>
-      </div>
-    </section>
+    <div class="market-widgets">
+      <section class="market glass" id="market" aria-label="Market" hidden>
+        <div class="mk-head">
+          <span class="mk-sym" id="mkSym"></span>
+          <span class="mk-name" id="mkName"></span>
+        </div>
+        <div class="mk-quote">
+          <span class="mk-price" id="mkPrice">—</span>
+          <span class="mk-change" id="mkChange"></span>
+        </div>
+        <svg class="mk-chart" id="mkChart" viewBox="0 0 200 56" preserveAspectRatio="none" role="img" aria-label="">
+          <defs>
+            <linearGradient id="mkFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="currentColor" stop-opacity="0.28" />
+              <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path id="mkArea" fill="url(#mkFill)" />
+          <path id="mkLine" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+          <title></title>
+          <g id="mkDay" visibility="hidden">
+            <rect id="mkDayRange" y="24" height="8" rx="4" fill="currentColor" opacity="0.28" />
+            <line id="mkDayPrev" y1="14" y2="42" stroke="rgba(255,255,255,0.4)" stroke-width="1" stroke-dasharray="2 2" vector-effect="non-scaling-stroke" />
+            <line id="mkDayOpen" y1="21" y2="35" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+            <line id="mkDayLast" y1="16" y2="40" stroke="currentColor" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+            <text id="mkDayLow" x="0" y="54" font-size="9" fill="rgba(226,232,245,0.45)"></text>
+            <text id="mkDayHigh" x="200" y="54" font-size="9" text-anchor="end" fill="rgba(226,232,245,0.45)"></text>
+          </g>
+          <line id="mkCursor" y1="0" y2="56" stroke="rgba(255,255,255,0.25)" stroke-width="1" vector-effect="non-scaling-stroke" visibility="hidden" />
+        </svg>
+        <div class="mk-foot">
+          <div class="mk-ranges" id="mkRanges" role="group" aria-label="Period"></div>
+          <span class="mk-period" id="mkPeriod"></span>
+        </div>
+      </section>
+
+      <section class="market glass" id="market2" aria-label="Orange market" hidden>
+        <div class="mk-head">
+          <span class="mk-sym" id="mk2Sym"></span>
+          <span class="mk-name" id="mk2Name"></span>
+        </div>
+        <div class="mk-quote">
+          <span class="mk-price" id="mk2Price">—</span>
+          <span class="mk-change" id="mk2Change"></span>
+        </div>
+        <svg class="mk-chart" id="mk2Chart" viewBox="0 0 200 56" preserveAspectRatio="none" role="img" aria-label="">
+          <defs>
+            <linearGradient id="mk2Fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="currentColor" stop-opacity="0.28" />
+              <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path id="mk2Area" fill="url(#mk2Fill)" />
+          <path id="mk2Line" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+          <title></title>
+          <g id="mk2Day" visibility="hidden">
+            <rect id="mk2DayRange" y="24" height="8" rx="4" fill="currentColor" opacity="0.28" />
+            <line id="mk2DayPrev" y1="14" y2="42" stroke="rgba(255,255,255,0.4)" stroke-width="1" stroke-dasharray="2 2" vector-effect="non-scaling-stroke" />
+            <line id="mk2DayOpen" y1="21" y2="35" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+            <line id="mk2DayLast" y1="16" y2="40" stroke="currentColor" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+            <text id="mk2DayLow" x="0" y="54" font-size="9" fill="rgba(226,232,245,0.45)"></text>
+            <text id="mk2DayHigh" x="200" y="54" font-size="9" text-anchor="end" fill="rgba(226,232,245,0.45)"></text>
+          </g>
+          <line id="mk2Cursor" y1="0" y2="56" stroke="rgba(255,255,255,0.25)" stroke-width="1" vector-effect="non-scaling-stroke" visibility="hidden" />
+        </svg>
+        <div class="mk-foot">
+          <div class="mk-ranges" id="mk2Ranges" role="group" aria-label="Period"></div>
+          <span class="mk-period" id="mk2Period"></span>
+        </div>
+      </section>
+    </div>
 
     <aside class="tweaks glass" id="tweaks" hidden aria-label="Tweaks">
       <div class="tweaks-head">
