@@ -11215,6 +11215,9 @@ const ANIMAL_ICONS = {
   turtle: '<ellipse cx="12" cy="12" rx="4.5" ry="5.5" /><path d="M12 6.5V4M10.5 4.5h3M7.8 9.5L4 7.5M16.2 9.5L20 7.5M8.5 15.5l-2 2.5M15.5 15.5l2 2.5M12 17.5V20" />',
 };
 
+const SHARED_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+
 function animalIcon(id) {
   return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ANIMAL_ICONS[id] || ""}</svg>`;
 }
@@ -11249,6 +11252,20 @@ function setupPicker() {
     return o;
   });
 
+  // backgrounds shared by friends open from the end of the menu (see packs-host/)
+  const slot = document.createElement("div");
+  slot.dataset.packsSlot = "";
+  menu.append(slot);
+  document.dispatchEvent(new Event("packs-slot"));
+  document.addEventListener("packs-open", () => setOpen(false));
+  let shared = null; // the friend's background on screen, if any
+  document.addEventListener("packs-change", (ev) => {
+    shared = ev.detail;
+    sync();
+  });
+
+  shared = window.asciiPacks?.current() ?? null;
+
   let active = 0;
   function setActive(i) {
     active = (i + options.length) % options.length;
@@ -11280,7 +11297,13 @@ function setupPicker() {
     dot.innerHTML = animalIcon(A.id);
     label.textContent = A.label;
     toggle.title = `Animal: ${A.label}`;
-    options.forEach((o) => o.setAttribute("aria-selected", String(o.dataset.value === current)));
+    if (shared) {
+      label.textContent = `${shared.name} · ${shared.author}`;
+      toggle.title = `${shared.name}, shared by ${shared.author}`;
+      dot.innerHTML = SHARED_ICON;
+      dot.style.setProperty("--swatch", "rgb(226, 232, 245)");
+    }
+    options.forEach((o) => o.setAttribute("aria-selected", String(!shared && o.dataset.value === current)));
     syncTweaks();
   }
 
@@ -11292,6 +11315,13 @@ function setupPicker() {
     }
   });
   menu.addEventListener("keydown", (ev) => {
+    // Tab goes on to the shared backgrounds, which are ordinary buttons
+    if (ev.key === "Tab" && !ev.shiftKey && ev.target === menu && slot.firstElementChild) {
+      ev.preventDefault();
+      slot.firstElementChild.focus();
+      return;
+    }
+    if (ev.target !== menu && (ev.key === "Enter" || ev.key === " " || (ev.key === "Tab" && ev.target !== slot.lastElementChild))) return;
     if (ev.key === "ArrowDown") setActive(active + 1);
     else if (ev.key === "ArrowUp") setActive(active - 1);
     else if (ev.key === "Home") setActive(0);

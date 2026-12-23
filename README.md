@@ -131,6 +131,19 @@ Pick an animal from the menu at the top left of the page:
 
 You can also use the arrow keys, `Home` and `End` while the animal menu is open.
 
+### Sharing backgrounds with friends
+
+Two entries at the bottom of the animal menu:
+
+- **Shared backgrounds** shows what everyone has published, with a filter per person. Click one to use it; pick any of your own animals to go back.
+- **Share mine** publishes the animal on screen. Type a nickname, and the *group key* the first time. Sharing again under the same nickname updates it, and you can remove yours from the gallery.
+
+Backgrounds live in a public GitHub repository, set in `packs-host/pack-config.js`. Reading it needs no account. The group key is a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) made by whoever owns that repository: give it access to **that repository only**, with **Contents: read and write**. Anyone who has the key can change or delete anything in that gallery, so only pass it on privately; the history stays on GitHub and the key can be revoked at any time.
+
+Someone else's background runs in a sandbox: it can't see your bookmarks, your settings or the page, and it has no network access. It needs Chrome (or another Chromium browser) or Firefox 154 and later.
+
+To plug another fork into the same gallery, see [`tools/packs/CONNECT.md`](tools/packs/CONNECT.md). The format is described in [`packs-host/SPEC.md`](packs-host/SPEC.md).
+
 ### Searching
 
 - Press **`/`** to jump into the search box (or just click it).
@@ -195,7 +208,8 @@ The extension asks for as little as possible:
 ## Privacy
 
 - **No tracking, no analytics, no ads.**
-- **Network requests go only to Euronext:** the market widgets ask Euronext for the daily price history and intraday charts of the products you chose, at most every 10 minutes while a new tab is open, without cookies. Turn the widgets off in Tweaks and the extension makes no network requests at all. The fonts and all code ship inside the extension.
+- **Network requests go only to Euronext and GitHub:** the market widgets ask Euronext for the daily price history and intraday charts of the products you chose, at most every 10 minutes while a new tab is open, without cookies. Turn the widgets off in Tweaks to stop them. The fonts and all code ship inside the extension.
+- GitHub is contacted only when you open the shared backgrounds, install one or share yours. Sharing publishes the animal's code, a preview and your nickname, nothing else. The group key stays in this browser and is only ever sent to GitHub.
 - Settings are stored with `chrome.storage.sync`, which lives in your own Google account. Nothing is sent anywhere else.
 - Your bookmarks are read locally to draw the bookmarks bar and never leave your browser.
 
@@ -207,6 +221,8 @@ Ascii-Animals-extension/
 ├── newtab.html         # The new tab page markup
 ├── newtab.css          # Glass UI, layout and theming
 ├── newtab.js           # Animals, rendering, interaction, settings
+├── packs-host/         # Shared backgrounds: gallery, sandbox, format (SPEC.md)
+├── tools/packs/        # Plugs other forks into the gallery, builds the exporter
 ├── icons/              # Toolbar and store icons (16, 32, 48, 128 px)
 ├── fonts/              # Geist and Geist Mono (SIL Open Font License)
 └── docs/screenshots/   # Images used in this README
@@ -222,7 +238,7 @@ Ascii-Animals-extension/
 
 ## Development
 
-There's no build step. Edit the files and reload:
+There's no build step (except `packs-host/exporter.js`: `npm install && npm run bundle` in `tools/packs`). Edit the files and reload:
 
 1. Load the folder with **Load unpacked** (see [Installation](#installation)).
 2. Make your changes to `newtab.html`, `newtab.css` or `newtab.js`.

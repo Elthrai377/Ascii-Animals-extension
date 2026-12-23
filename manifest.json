@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ASCII Animals New Tab",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "description": "Replaces the new tab page with drifting pixel and ASCII animals behind a glass search bar.",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
@@ -20,5 +20,13 @@
   },
   "host_permissions": [
     "https://live.euronext.com/*"
-  ]
+  ],
+  "sandbox": {
+    "pages": [
+      "packs-host/pack-sandbox.html"
+    ]
+  },
+  "content_security_policy": {
+    "sandbox": "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:"
+  }
 }

@@ -1,0 +1,16 @@
+{
+  "name": "ascii-animals-pack-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "export": "node export-pack.mjs",
+    "bundle": "esbuild exporter.mjs --bundle --format=esm --minify --legal-comments=none --outfile=../../packs-host/exporter.js"
+  },
+  "dependencies": {
+    "acorn": "^8.14.0",
+    "eslint-scope": "^8.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
