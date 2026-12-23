@@ -1,0 +1,10 @@
+{
+  "api": 1,
+  "id": "remi-koi",
+  "name": "Koi",
+  "author": "Rémi",
+  "version": "1.0.0",
+  "license": "MIT",
+  "entry": "pack.js",
+  "preview": "preview.webp"
+}

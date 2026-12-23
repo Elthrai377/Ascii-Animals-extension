@@ -1,0 +1,13 @@
+{
+  "name": "ascii-animals-pack-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "export": "node export-pack.mjs",
+    "test-extension": "node make-test-extension.mjs"
+  },
+  "dependencies": {
+    "acorn": "^8.14.0",
+    "eslint-scope": "^8.2.0"
+  }
+}
