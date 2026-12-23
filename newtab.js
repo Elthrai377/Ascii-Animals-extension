@@ -106,7 +106,6 @@ const mixInto = (o, c1, c2, t) => {
   o[2] = lerp(c1[2], c2[2], t);
   return o;
 };
-const MIX_C = [0, 0, 0];
 const WHITE = [240, 244, 255];
 const KOI_EYE = [26, 26, 34];
 const FROG_PUPIL = [20, 26, 22];
@@ -135,9 +134,10 @@ const ANIMALS = [
     id: "butterflies",
     label: "Butterfly",
     swatch: [96, 160, 255],
-    scale: 1.25,
-    radius: 12,
-    count: 12,
+    scale: 1.36,
+    radius: 13,
+    noBokeh: true,
+    count: 8,
     speed: 2.4,
     turn: 1.5,
     phaseRate: 4.6,
@@ -146,71 +146,31 @@ const ANIMALS = [
     spread: 0.35,
     trail: { chars: ".·'", color: [150, 190, 255], life: 1.4, at: [[-4, 0]] },
     variants: [
-      { wing: [70, 150, 255], glow: [160, 214, 255], deep: [44, 84, 226], rim: [26, 30, 92], spot: [236, 244, 255], body: [58, 64, 118] },
-      { wing: [186, 128, 255], glow: [240, 190, 255], deep: [120, 72, 226], rim: [54, 26, 104], spot: [255, 222, 250], body: [78, 58, 124] },
-      { wing: [255, 142, 60], glow: [255, 206, 110], deep: [232, 84, 40], rim: [92, 28, 22], spot: [255, 246, 226], body: [108, 60, 50] },
-      { wing: [255, 214, 84], glow: [255, 246, 170], deep: [240, 156, 44], rim: [104, 56, 16], spot: [112, 200, 255], body: [112, 82, 44] },
-      { wing: [64, 224, 176], glow: [184, 255, 214], deep: [26, 158, 148], rim: [10, 66, 78], spot: [232, 255, 246], body: [48, 92, 84] },
+      { kind: 0, wing: [40, 118, 255], glow: [150, 226, 255], deep: [30, 62, 214], rim: [16, 16, 44], spot: [236, 246, 255], body: [44, 44, 76], fur: [70, 76, 120], eye: [20, 20, 40], tip: [120, 130, 190] },
+      { kind: 1, wing: [246, 104, 26], glow: [255, 176, 62], deep: [206, 66, 22], rim: [26, 12, 20], spot: [255, 250, 240], body: [34, 20, 30], fur: [60, 40, 52], eye: [16, 8, 12], tip: [80, 50, 60] },
+      { kind: 2, tail: true, wing: [255, 206, 62], glow: [255, 240, 156], deep: [236, 158, 40], rim: [24, 18, 26], spot: [255, 250, 220], dust: [70, 130, 255], eyespot: [255, 96, 52], body: [40, 30, 26], fur: [214, 170, 80], eye: [18, 12, 12], tip: [70, 50, 40] },
+      { kind: 4, wing: [168, 92, 255], glow: [226, 178, 255], deep: [84, 40, 168], rim: [44, 24, 44], spot: [255, 244, 250], eyespot: [255, 150, 62], body: [66, 44, 64], fur: [104, 74, 100], eye: [24, 14, 26], tip: [255, 170, 90] },
+      { kind: 3, tail: true, wing: [24, 214, 196], glow: [110, 246, 218], deep: [30, 118, 92], rim: [10, 30, 34], spot: [236, 255, 246], eyespot: [255, 120, 80], body: [20, 40, 40], fur: [40, 90, 78], eye: [8, 16, 16], tip: [60, 120, 110] },
     ],
     prep(e, sway, t) {
+      e.sheen = clamp(1.5 * vnoise(t * 0.5, 3, e.seed) - 0.25, 0, 1);
       if (e.perch) {
         // resting on a flower: the wings open and close, slowly
         const c = 0.5 + 0.5 * Math.cos(t * 1.3 + e.seed);
-        e.f = 0.22 + 0.78 * c * c;
+        e.f = 0.34 + 0.66 * c;
         return;
       }
       // flutter, then glide with the wings held open for a moment
       const glide = clamp(vnoise(t * 0.35, e.seed * 0.01, e.seed) * 2.2 - 1.05, 0, 1);
       const c = 0.5 + 0.5 * Math.cos(e.phase);
-      e.f = lerp(0.2 + 0.8 * Math.pow(c, 0.8), 0.92, glide);
+      e.f = lerp(0.36 + 0.64 * Math.pow(c, 0.7), 0.96, glide);
       e.speedMod = 0.75 + 0.35 * c;
     },
     wobble(e, t) {
       return 0.5 * Math.sin(t * 0.9 + e.seed * 5) + 0.2 * Math.sin(t * 2.1 + e.seed);
     },
     sample(e) {
-      const u = SCRATCH_F[0];
-      const v = SCRATCH_F[1];
-      const av = v < 0 ? -v : v;
-      const P = e.pal;
-      // a furry little body, curled antennae with tiny knobs
-      if (ell(u, v, 3.5, 0, 0.95, 0.85) < 1) return ell(u, av, 3.8, 0.5, 0.36, 0.32) < 1 ? hit(WHITE, 0.95) : hit(P.body, 1, 0, 1.25);
-      if (ell(u, v, 1.6, 0, 1.7, 0.85) < 1) return hit(P.body, 1, 0, 1.15);
-      if (u < 0.6 && u > -5 && av < 0.62 * Math.sqrt(Math.max(0, 1 - sq((u + 1.6) / 3.5)))) return hit(P.body, 1, 0, Math.sin(u * 4.5) > 0 ? 1.2 : 0.85);
-      if (u > 4 && u < 8.2 && av < 3.4) {
-        const s = (u - 4) / 3.6;
-        const cv = 0.3 + 2.2 * s * s * (1.35 - 0.35 * s);
-        if (s < 1 && Math.abs(av - cv) < Math.max(0.2, e.thin * 0.45)) return hitMix(P.body, P.glow, 0.5, 0.95);
-        if (ell(u, av, 7.6, 2.55, 0.48, 0.44) < 1) return hit(P.glow);
-      }
-      if (av < 0.3 || av > 10 * e.f || u > 8.6 || u < -9.8) return false;
-      // wings in polar form around their hinge; they look narrower as they fold up
-      const w = (av - 0.3) / e.f;
-      const shade = 0.62 + 0.4 * e.f;
-      let du = u - 1.3;
-      let r = hypot2(du, w);
-      if (r < 9.4) {
-        const ang = Math.atan2(w, du);
-        const s = (ang - 0.3) / 1.5;
-        if (s > 0 && s < 1) {
-          const m = 9 * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.72)), 0.44) * (1 - 0.13 * s) * (1 + 0.018 * Math.cos(ang * 30));
-          const p = r / m;
-          if (p < 1) return butterflyWing(P, p, ang, s, shade, 0);
-        }
-      }
-      du = u - 0.4;
-      r = hypot2(du, w);
-      if (r < 9.6) {
-        const ang = Math.atan2(w, du);
-        const s = (ang - 1.3) / 1.72;
-        if (s > 0 && s < 1) {
-          const tail = 3 * Math.exp(-sq((ang - 2.5) / 0.1));
-          const m = 6.4 * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.9)), 0.4) * (1 + 0.045 * Math.cos(ang * 17)) + tail;
-          const p = r / m;
-          if (p < 1) return butterflyWing(P, tail > 0.8 ? Math.max(p, r / 6.6) : p, ang, s, shade * 0.94, 1);
-        }
-      }
-      return false;
+      return butterflyShape(e, e.pal, SCRATCH_F[0], SCRATCH_F[1]);
     },
     // tap: a flower grows up to there; once it is open, the nearest butterflies come to rest on it
     onTap(x, y, t) {
@@ -306,9 +266,10 @@ const ANIMALS = [
     id: "koi",
     label: "Koi",
     swatch: [244, 196, 44],
-    scale: 1.1,
-    radius: 17,
-    count: 10,
+    scale: 1.3,
+    radius: 18,
+    noBokeh: true,
+    count: 8,
     speed: 2.5,
     turn: 0.75,
     phaseRate: 3.2,
@@ -319,103 +280,26 @@ const ANIMALS = [
     spread: 0.9,
     trail: { chars: "~-~", color: [150, 175, 210], life: 2, at: [[-12, 0]] },
     variants: [
-      // kohaku
-      { base: [240, 238, 232], patch: [226, 64, 48], thr: 0.52 },
-      // sanke
-      { base: [240, 238, 232], patch: [220, 70, 52], thr: 0.56, dark: [36, 36, 42] },
-      // tancho: a single red crown
-      { base: [242, 240, 236], patch: [230, 52, 44], thr: 2, crown: true },
-      // yamabuki
-      { base: [250, 204, 70], patch: [255, 168, 50], thr: 0.66 },
-      // orenji
-      { base: [246, 132, 50], patch: [255, 186, 96], thr: 0.68 },
-      // platinum
-      { base: [214, 222, 232], patch: [186, 196, 212], thr: 0.62 },
+      // kohaku, sanke, tancho, yamabuki, orenji, asagi
+      { base: [246, 242, 236], shade: [150, 168, 190], patch: [228, 48, 30], thr: 0.45 },
+      { base: [246, 244, 240], shade: [150, 168, 190], patch: [222, 52, 34], thr: 0.5, dark: [22, 24, 34] },
+      { base: [250, 248, 246], shade: [158, 176, 198], patch: [232, 34, 32], thr: 2, crown: true },
+      { base: [255, 200, 58], shade: [178, 104, 24], patch: [255, 222, 112], thr: 0.6, metal: true },
+      { base: [255, 122, 34], shade: [156, 48, 20], patch: [255, 160, 70], thr: 0.6, metal: true },
+      { base: [112, 146, 188], shade: [226, 96, 46], patch: [84, 116, 164], thr: 0.55, net: true },
     ],
     prep(e, sway, t) {
+      const st = scenes.find((s) => s.id === "koi" && s.dap);
+      const l = st ? 0.22 + 0.78 * dappleAt(st, e.x / R.cell, e.y / R.cell) : 0.7;
+      e.sun = e.sun === undefined ? l : e.sun + (l - e.sun) * 0.06;
+      e.time = t;
       if (!e.fin) e.fin = mix(e.pal.base, WHITE, 0.4);
       e.amp = 1.1 * (0.4 + sway);
       e.finPhase = Math.sin(t * 2.4 + e.seed);
       e.gulp = e.gulpAt !== undefined && t - e.gulpAt < 0.5 ? Math.sin(((t - e.gulpAt) / 0.5) * Math.PI) : 0;
     },
     sample(e) {
-      const u = SCRATCH_F[0];
-      const v = SCRATCH_F[1];
-      if (u < -19 || u > 9) return false;
-      const P = e.pal;
-      // the body bends in a travelling wave, more toward the tail
-      const tw = clamp((5 - u) / 18, 0, 1.25);
-      const vv = v - e.amp * Math.sin(e.phase - u * 0.3) * tw * tw * 1.7;
-      const av = vv < 0 ? -vv : vv;
-      // two pairs of barbels
-      if (u > 6.2 && u < 8.6 && av > 0.7 && av < 3) {
-        if (Math.abs(av - (1 + (u - 6.2) * 0.45)) < Math.max(0.16, e.thin * 0.4)) return hit(e.fin, 0.8);
-      }
-      let hw = 0;
-      if (u > -1) hw = (3.05 + 0.25 * e.gulp) * Math.sqrt(Math.max(0, 1 - sq((u - 1.4) / 5.8)));
-      else if (u > -9.4) hw = 0.7 + 2.03 * Math.pow((u + 9.4) / 8.4, 1.2);
-      // the back fin: a soft crest folding with the swimming
-      if (u < 2 && u > -5.4) {
-        const c = 0.38 * Math.sin(e.phase - u * 0.45);
-        const s = (2 - u) / 7.4;
-        if (Math.abs(vv - c) < 0.55 * Math.sin(Math.PI * Math.pow(s, 0.7))) return hit(e.fin, 1, 0, Math.sin(u * 5) > 0.2 ? 1.04 : 0.8);
-      }
-      if (av < hw) {
-        if (ell(u, av, 5.15, 1.75, 0.62, 0.5) < 1) return ell(u, av, 5.35, 1.85, 0.24, 0.2) < 1 ? hit(WHITE) : hit(KOI_EYE);
-        let c = P.base;
-        if (P.crown) {
-          if (ell(u, vv, 3.2, 0, 1.5, 1.35) < 1) c = P.patch;
-        } else {
-          const n = vnoise(u * 0.2 + e.seed * 0.7, vv * 0.32 + 3, e.seed);
-          if (n > P.thr) c = P.patch;
-          if (P.dark && vnoise(u * 0.32 + 5, vv * 0.45 + 9, e.seed + 3) > 0.74) c = P.dark;
-        }
-        const edge = av / hw;
-        // rows of scales, with a rounded shadow under each
-        let k = edge > 0.84 ? 0.74 : edge < 0.35 ? 1.05 : 0.97;
-        if (u < 3 && edge < 0.88) {
-          const row = Math.floor(vv / 0.95 + 40);
-          const x = ((u / 1.25 + (row & 1) * 0.5 + 40) % 1) - 0.5;
-          const y = ((vv / 0.95 + 40) % 1) - 0.5;
-          if (x * x + y * y * 0.8 > 0.21 && x < 0.1) k *= 0.84;
-        }
-        // gill covers
-        if (u > 2.6 && u < 3.7 && Math.abs(u - 3.5 + sq(av * 0.42)) < 0.17 && av > 0.8) k *= 0.76;
-        return hit(c, 1, 0.05, k);
-      }
-      const fin = e.fin;
-      // silky pectoral fins, sculling slowly, and a smaller pair behind
-      if (av < 8.4) {
-        for (let q = 0; q < 2; q++) {
-          const z = q ? 0.62 : 1;
-          const ang = 1.0 + 0.22 * e.finPhase * (q ? -1 : 1);
-          const x = (av - (q ? 1.5 : 2.1)) / z;
-          const y = (u - (q ? -4.4 : 2)) / z;
-          const fx = x * Math.cos(ang) - y * Math.sin(ang);
-          const fy = x * Math.sin(ang) + y * Math.cos(ang);
-          if (fx < -0.4 || fx > 5.8) continue;
-          const wd = 0.5 + 2.1 * Math.sin((Math.PI * Math.min(1, fx / 5.8)) * 0.88);
-          if (fy > -wd * 0.75 && fy < wd) {
-            const ray = Math.sin((fy / (fx + 1.4)) * 26);
-            return hitMix(P.base, fin, clamp(fx / 3, 0, 1), (ray > 0 ? 0.78 : 0.5) * (1 - 0.35 * (fx / 5.8)));
-          }
-        }
-      }
-      // a long veil of a tail, rippling behind
-      if (u <= -8.6) {
-        const tt = -8.6 - u;
-        const rip = 0.5 * Math.sin(e.phase * 1.1 + tt * 0.6) * (tt / 9);
-        const y = vv - rip;
-        const ay = y < 0 ? -y : y;
-        const L = 9.4;
-        const fw = 0.6 + 3.7 * Math.pow(tt / L, 0.85);
-        const lobe = tt > 6 ? Math.sqrt(Math.max(0, 1 - sq((tt - 6) / 3.4))) : 1;
-        if (ay < fw * lobe && !(tt > 4.6 && ay < (tt - 4.6) * 0.62)) {
-          const ray = Math.sin((ay / (tt + 1.6)) * 34);
-          return hitMix(P.base, fin, clamp(tt / 5, 0, 1), (ray > 0 ? 0.85 : 0.56) * (1 - 0.5 * (tt / L)));
-        }
-      }
-      return false;
+      return koiShape(e, e.pal, SCRATCH_F[0], SCRATCH_F[1]) ? shine(e, SCRATCH_F[0], SCRATCH_F[1], 0.7) : false;
     },
     tick(t) {
       // a koi that just ate swallows with a little bubble
@@ -432,10 +316,12 @@ const ANIMALS = [
     id: "jellyfish",
     label: "Jellyfish",
     swatch: [232, 56, 182],
-    scale: 1.35,
-    radius: 19,
-    extent: 11, // the visible bell and tentacles: used to wrap round the screen edges
-    count: 9,
+    scale: 1.4,
+    radius: 24,
+    extent: 13,
+    noBokeh: true,
+    zRange: [0.35, 1],
+    count: 7,
     speed: 2.6,
     turn: 0.5,
     phaseRate: 2.1,
@@ -444,16 +330,17 @@ const ANIMALS = [
     spread: 0.12,
     trail: { chars: "°.o", color: [220, 120, 210], life: 1.6, at: [[-15, -2], [-15, 2]] },
     variants: [
-      { bell: [232, 56, 182], core: [255, 172, 230], arm: [240, 112, 202] },
-      { bell: [168, 78, 240], core: [226, 182, 255], arm: [190, 122, 250] },
-      { bell: [255, 96, 142], core: [255, 192, 208], arm: [255, 132, 172] },
-      { bell: [86, 150, 255], core: [186, 220, 255], arm: [120, 176, 255] },
+      // sea nettles in amber, rose and violet; moon jellies
+      { bell: [255, 150, 60], stripe: [206, 58, 34], core: [255, 236, 160], edge: [255, 206, 130], arm: [214, 60, 50], lace: [255, 226, 206] },
+      { bell: [255, 120, 176], stripe: [190, 34, 120], core: [255, 220, 226], edge: [255, 190, 220], arm: [226, 60, 140], lace: [255, 214, 236] },
+      { kind: 1, bell: [92, 150, 255], core: [206, 226, 255], edge: [176, 214, 255], arm: [110, 160, 255], lace: [214, 232, 255] },
+      { bell: [186, 140, 255], stripe: [98, 44, 206], core: [244, 226, 255], edge: [220, 196, 255], arm: [130, 70, 236], lace: [236, 220, 255] },
     ],
     prep(e, sway, t) {
       const c = Math.pow(Math.max(0, Math.sin(e.phase)), 2);
       e.c = c;
       e.Rw = 5.4 * (1 - 0.2 * c);
-      e.H = 4.6 * (1 + 0.18 * c);
+      e.H = (e.pal.kind ? 4 : 5.6) * (1 + 0.18 * c);
       e.speedMod = 0.3 + 1.3 * c;
       // lit up by a passing wave of light: a quick flash, then a long soft afterglow
       const g = e.litAt === undefined ? 99 : t - e.litAt;
@@ -465,68 +352,7 @@ const ANIMALS = [
       return 0.18 * Math.sin(t * 0.35 + e.seed * 3);
     },
     sample(e) {
-      const u = SCRATCH_F[0];
-      const v = SCRATCH_F[1];
-      const av = v < 0 ? -v : v;
-      const P = e.pal;
-      const gl = e.glow;
-      if (av > 9 || u > e.H * 1.4 || u < -19) return false;
-      const x = v / e.Rw; // -1..1 across the bell
-      const lit = (1 + 0.35 * e.c) * (1 + 0.22 * gl);
-      // the hem: a frill of rounded scallops that flares as the bell opens
-      const hem = -0.9 - 0.75 * Math.abs(Math.cos(x * 7.4)) + 1.3 * e.c * x * x;
-      if (u >= hem && av < e.Rw * 1.04) {
-        const d = sq(Math.max(u, 0) / e.H) + sq(x / 1.02);
-        if (d < 1) {
-          if (u < 0.15) return u < hem + 0.55 ? hitMix(P.core, WHITE, 0.3 * gl, 0.98, 0, lit) : hit(P.arm, 0.92, 0, 0.8 * lit);
-          const bell = gl > 0 ? mixInto(MIX_C, P.bell, P.core, gl * 0.45) : P.bell;
-          // a lit glint high on the dome
-          if (ell(u, v, e.H * 0.62, -e.Rw * 0.36, 0.62, 1.15) < 1) return hit(WHITE, 0.96, 0, 0.98);
-          // the heart: four petals glowing through the bell
-          const hu = u - 1.55;
-          const petal = hypot2(hu * 1.25, Math.abs(av - 1.25) * 1.05);
-          if (petal < 1.32) return petal > 0.72 ? hitMix(P.core, WHITE, 0.25 + 0.4 * gl, 1, 0, lit) : hit(P.arm, 0.95, 0, 0.92 * lit);
-          if (av < 0.3 && u < 3) return hit(P.core, 0.95, 0, lit);
-          // fine ribs meeting at the top, a bright edge all around
-          if (d > 0.86) return hitMix(P.bell, P.core, 0.55, 0.96, 0, 0.95 * lit);
-          const rib = Math.abs(Math.sin((x / Math.sqrt(Math.max(0.08, 1 - sq(u / (e.H * 1.03))))) * 6.2));
-          return hit(bell, 0.94, 0.04, lit * (rib < 0.24 ? 1.16 : 0.62 + 0.26 * d));
-        }
-        // a soft halo around the bell while it glows
-        if (gl > 0.05 && d < 1.7 && u > -0.5) return glyph(d < 1.3 ? "·:" : "·", P.core, gl * (1.7 - d) * 0.9);
-        return false;
-      }
-      const depth = -u;
-      if (depth < 0.6) return false;
-      const arm = gl > 0 ? mixInto(MIX_C, P.arm, WHITE, gl * 0.5) : P.arm;
-      const ga = 1 + 0.4 * gl;
-      // two frilled arms, ruffled like lace
-      if (depth < 12) {
-        for (let q = -1; q <= 1; q += 2) {
-          const c = q * (0.75 + depth * 0.045) + 0.85 * Math.sin(e.phase * 0.8 + depth * 0.42 + q * 0.7) * (depth / 9);
-          const y = v - c;
-          const w = (0.95 + 0.4 * Math.sin(depth * 2.5 - e.phase * 1.4 + q)) * (1 - depth / 13.5);
-          if (y > -w && y < w) {
-            const fade = Math.min(1, (1 - depth / 14) * ga);
-            if (Math.abs(y) < w * 0.32) return hitMix(P.arm, P.core, 0.6 + 0.3 * gl, 0.95 * fade, 0, 1.08);
-            return hit(arm, 0.82 * fade, 0, 0.78);
-          }
-        }
-      }
-      // long threads with beads of light running down them
-      const pull = 1 - 0.14 * e.c;
-      for (let q = 0; q < 6; q++) {
-        const k = JELLY_THREADS[q];
-        const L = 17.5 - (q % 3) * 2;
-        if (depth > L) continue;
-        const cx = k * e.Rw * pull * (1 - 0.012 * depth) + 1.05 * Math.sin(e.phase * 0.7 + depth * 0.36 + k * 4) * (depth / 11);
-        const y = Math.abs(v - cx);
-        if (y > 0.8) continue;
-        const run = (depth * 0.17 - e.phase * 0.14 + q * 0.37) % 1;
-        const bead = (run < 0 ? run + 1 : run) < 0.14;
-        if (y < (bead ? 0.58 : Math.max(0.3, e.thin * 0.55))) return bead ? hit(P.core, Math.min(1, (1.05 - depth / L) * ga)) : hit(arm, Math.min(1, 0.86 * (1 - depth / L) * ga), 0, 0.86);
-      }
-      return false;
+      return jellyShape(e, e.pal, SCRATCH_F[0], SCRATCH_F[1]);
     },
     // tap: a ring of light spreads through the water; each jellyfish it
     // touches lights up and gives a strong pulse, then glows on softly
@@ -585,9 +411,11 @@ const ANIMALS = [
     id: "dragonflies",
     label: "Dragonfly",
     swatch: [60, 214, 150],
-    scale: 1.22,
-    radius: 12,
-    count: 10,
+    scale: 1.36,
+    radius: 13,
+    noBokeh: true,
+    zRange: [0.45, 1],
+    count: 7,
     speed: 3.4,
     turn: 2.2,
     phaseRate: 22,
@@ -597,10 +425,12 @@ const ANIMALS = [
     spread: 0.55,
     trail: { chars: ".·", color: [140, 230, 190], life: 1.1, at: [[-9, 0]] },
     variants: [
-      { body: [70, 214, 150], band: [30, 130, 100], eye: [140, 255, 210] },
-      { body: [84, 170, 255], band: [36, 86, 180], eye: [170, 220, 255] },
-      { body: [255, 120, 110], band: [176, 56, 60], eye: [255, 190, 170] },
-      { body: [176, 130, 255], band: [104, 64, 190], eye: [220, 196, 255] },
+      // emperor, scarlet darter, golden-ringed, chaser, demoiselle violet
+      { stout: 1, back: true, eye: [96, 214, 226], eye2: [40, 120, 90], face: [150, 220, 110], thorax: [92, 190, 84], stripe: [40, 92, 60], body: [48, 156, 255], tail: [40, 96, 226], line: [14, 26, 52], vein: [40, 60, 80], glass: [206, 240, 246], mark: [90, 60, 40] },
+      { stout: 1.12, eye: [214, 60, 60], eye2: [110, 20, 40], face: [255, 90, 70], thorax: [206, 48, 44], stripe: [255, 140, 90], body: [255, 66, 48], tail: [214, 30, 44], line: [120, 14, 30], vein: [110, 40, 40], glass: [255, 232, 220], mark: [240, 120, 60], amber: [255, 170, 60] },
+      { stout: 1, rings: true, eye: [96, 236, 150], eye2: [20, 120, 90], face: [255, 226, 90], thorax: [70, 60, 64], stripe: [255, 214, 54], body: [70, 60, 64], tail: [70, 60, 64], line: [78, 66, 74], vein: [60, 56, 50], glass: [240, 244, 226], mark: [30, 26, 30] },
+      { stout: 1.45, eye: [120, 84, 70], eye2: [60, 40, 44], face: [150, 110, 80], thorax: [120, 92, 74], stripe: [190, 214, 236], body: [150, 190, 236], tail: [70, 100, 150], line: [96, 134, 184], vein: [60, 66, 80], glass: [226, 236, 246], mark: [30, 30, 40], amber: [120, 66, 40] },
+      { stout: 0.95, back: true, eye: [196, 150, 255], eye2: [84, 50, 170], face: [150, 110, 240], thorax: [120, 76, 226], stripe: [206, 170, 255], body: [170, 110, 255], tail: [96, 60, 214], line: [44, 26, 104], vein: [70, 56, 120], glass: [234, 222, 255], mark: [60, 40, 110] },
     ],
     prep(e, sway, t) {
       e.beat = Math.sin(e.phase);
@@ -611,55 +441,7 @@ const ANIMALS = [
       if (e.dashUntil > t) e.speedMod = Math.max(e.speedMod, 1.7);
     },
     sample(e) {
-      const u = SCRATCH_F[0];
-      const v = SCRATCH_F[1];
-      const av = v < 0 ? -v : v;
-      const P = e.pal;
-      // two huge jewelled eyes meeting on top of the head
-      const ed = ell(u, av, 3.5, 0.95, 1.25, 1.1);
-      if (ed < 1) {
-        if (ell(u, av, 4.0, 1.15, 0.4, 0.36) < 1) return hit(WHITE);
-        return hitMix(P.eye, P.body, ed * 0.8, 1, 0, 1.08);
-      }
-      if (ell(u, v, 4.3, 0, 0.7, 0.6) < 1) return hit(P.band);
-      // a chunky thorax with bright stripes
-      const td = ell(u, v, 0.9, 0, 1.95, 1.35);
-      if (td < 1) return hit(Math.abs(av - 0.62) < 0.2 ? P.eye : P.body, 1, 0.04, td > 0.7 ? 0.76 : 1);
-      // a long, slender, jointed abdomen with a clasper at the end
-      if (u < -0.8 && u > -11.4) {
-        const w = Math.max(u > -2.6 ? 0.78 - (-u - 0.8) * 0.12 : u < -8.6 ? 0.72 : 0.54, e.thin * 0.85);
-        if (av < w) {
-          const s = (-u - 0.8) / 1.24;
-          const fr = s - Math.floor(s);
-          if (fr < 0.2) return hit(P.band);
-          return hit(P.body, 1, 0, av < w * 0.4 ? 1.22 : 0.9);
-        }
-      }
-      if (u <= -11.2 && u > -12.4 && Math.abs(av - 0.35) < Math.max(0.24, e.thin * 0.5)) return hit(P.band);
-      // four panes of glass, veined, with a dark mark near the tip
-      if (av > 0.9 && av < 10.2) {
-        const w = av - 0.9;
-        for (let k = 0; k < 2; k++) {
-          const beat = k ? -e.beat : e.beat;
-          const L = k ? 8.4 : 9.1;
-          const h = w / L;
-          if (h >= 1) continue;
-          const tilt = (k ? -0.2 : 0.14) + 0.1 * beat;
-          const y = u - (k ? -0.1 : 1.6) - tilt * w; // + is the front edge
-          const wd = (k ? 1.45 : 1.15) * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + 0.84 * Math.pow(h, k ? 0.7 : 1.05))), 0.55);
-          const front = 0.55 * wd;
-          const back = -1.15 * wd;
-          if (y > front || y < back) continue;
-          const sh = 0.42 + 0.1 * beat;
-          if (front - y < Math.max(0.26, e.thin * 0.55)) return h > 0.8 && h < 0.92 ? hit(P.band, 1, 0, 1.1) : hitMix(P.eye, WHITE, 0.35, 0.92);
-          if (y - back < 0.24) return hitMix(P.eye, WHITE, 0.2, sh + 0.3);
-          const net = Math.abs(((w * 0.95 + y * 0.35 + 20) % 1) - 0.5) < 0.12 || Math.abs(y + 0.28 * wd) < 0.11;
-          // light slides over the glass
-          const gl = Math.max(0, Math.sin(w * 0.55 + e.seed + e.heading * 3));
-          return hitMix(P.eye, WHITE, net ? 0.45 : 0.15 + 0.4 * gl, net ? sh + 0.26 : sh + 0.18 * gl);
-        }
-      }
-      return false;
+      return dragonflyShape(e, e.pal, SCRATCH_F[0], SCRATCH_F[1]);
     },
     // tap: the nearest ones come over to look, hovering in a ring around the spot
     onTap(x, y, t) {
@@ -753,9 +535,11 @@ const ANIMALS = [
     id: "frogs",
     label: "Frog",
     swatch: [110, 196, 86],
-    scale: 1.15,
-    radius: 13,
-    count: 9,
+    scale: 1.62,
+    radius: 15,
+    zRange: [0.6, 1],
+    noBokeh: true,
+    count: 6,
     speed: 2.2,
     turn: 1.3,
     phaseRate: 1.7,
@@ -765,10 +549,12 @@ const ANIMALS = [
     spread: 1,
     trail: { chars: "o°.", color: [120, 190, 150], life: 1.8, at: [[-7, 0]] },
     variants: [
-      { skin: [112, 198, 86], dark: [66, 140, 56], belly: [180, 230, 140], eye: [214, 240, 150] },
-      { skin: [150, 196, 80], dark: [98, 140, 48], belly: [214, 236, 150], eye: [236, 244, 160] },
-      { skin: [84, 190, 150], dark: [44, 132, 104], belly: [160, 232, 200], eye: [196, 246, 214] },
-      { skin: [96, 160, 230], dark: [56, 104, 180], belly: [170, 210, 250], eye: [204, 228, 255] },
+      // red-eyed tree frog, blue dart frog, bumblebee dart frog, strawberry, leopard frog
+      { skin: [92, 214, 62], flank: [56, 120, 236], limb: [80, 190, 66], dark: [20, 80, 40], belly: [214, 250, 150], lid: [96, 200, 70], eye: [240, 34, 40], toe: [255, 138, 40] },
+      { kind: 1, skin: [40, 132, 255], flank: [26, 84, 210], limb: [22, 60, 190], dark: [8, 14, 44], belly: [120, 200, 255], lid: [36, 110, 236], eye: [30, 40, 70], toe: [24, 70, 200] },
+      { kind: 2, skin: [255, 210, 36], flank: [240, 176, 24], limb: [240, 186, 32], dark: [20, 18, 24], belly: [255, 240, 130], lid: [230, 176, 30], eye: [40, 34, 30], toe: [60, 54, 50] },
+      { skin: [244, 64, 44], flank: [200, 36, 60], limb: [52, 92, 210], dark: [70, 10, 30], belly: [255, 150, 110], lid: [220, 50, 44], eye: [30, 24, 40], toe: [40, 70, 180] },
+      { kind: 3, skin: [150, 178, 78], flank: [110, 140, 70], limb: [130, 160, 72], dark: [54, 62, 34], belly: [226, 232, 160], lid: [160, 186, 90], eye: [244, 200, 90], toe: [170, 180, 110] },
     ],
     prep(e, sway, t) {
       // a slow breaststroke: legs drawn in, a kick, then a long glide
@@ -783,63 +569,7 @@ const ANIMALS = [
       if (e.hunt && e.hunt.stage === "tongue") e.ext = 0;
     },
     sample(e) {
-      const u = SCRATCH_F[0];
-      const v = SCRATCH_F[1];
-      const av = v < 0 ? -v : v;
-      if (u > 7 || u < -14 || av > 8) return false;
-      const P = e.pal;
-      // golden eyes bulging above the head, half closed now and then
-      const ed = ell(u, av, 2.7, 1.95, 1.4, 1.3);
-      if (ed < 1) {
-        if (ed > 0.74) return hit(P.skin, 1, 0, 1.12);
-        if (e.blink > 0.5) return hit(P.dark, 1, 0, 1.1);
-        if (ell(u, av, 3.15, 2.15, 0.4, 0.38) < 1) return hit(WHITE);
-        if (ell(u, av, 2.75, 1.98, 0.85, 0.5) < 1) return hit(FROG_PUPIL);
-        return hit(P.eye);
-      }
-      // a plump, pear-shaped body, two pale lines down the back, round spots
-      const sw = 1 + 0.12 * e.gulp + 0.02 * e.breath;
-      const wd = (3.3 + 0.28 * Math.sin((u + 3) * 0.6)) * sw;
-      const d = ell(u, v, 0.1, 0, 4.4 * sw, wd);
-      if (d < 1) {
-        if (u > 3.5 && av < 0.75 && av > 0.35 && u < 3.95) return hit(P.dark);
-        if (d < 0.86 && Math.abs(av - (1.45 - 0.05 * u * u * 0.5)) < 0.24 && u < 1.6) return hit(P.belly);
-        for (let q = 0; q < 12; q += 3) if (ell(u, av, FROG_SPOTS[q], FROG_SPOTS[q + 1], FROG_SPOTS[q + 2], FROG_SPOTS[q + 2] * 0.85) < 1) return hit(P.dark, 1, 0, 1.05);
-        return hit(P.skin, 1, 0.05, d > 0.8 ? 0.8 : d < 0.3 ? 1.1 : 1);
-      }
-      // front legs with spread fingers
-      const fa = 1.4 * e.ext;
-      if (u > -2.6 && u < 4.4) {
-        const hx = 2.3 - fa * 1.6;
-        const hy = 5 - fa * 0.5;
-        if (segDist(u, av, 1.4, 2.7, 0.9 - fa, 4.2) < 0.72 || segDist(u, av, 0.9 - fa, 4.2, hx, hy) < 0.5) return hit(P.skin, 1, 0, 0.9);
-        for (let q = -1; q <= 1; q++) {
-          const tx = hx + 1.1 - Math.abs(q) * 0.25;
-          const ty = hy + q * 0.85 + 0.2;
-          if (segDist(u, av, hx, hy, tx, ty) < Math.max(0.24, e.thin * 0.5)) return hit(P.belly, 1, 0, 0.9);
-          if (ell(u, av, tx, ty, 0.4, 0.4) < 1) return hit(P.belly);
-        }
-      }
-      // back legs fold like springs, then stretch into a kick with webbed feet open
-      const x = e.ext;
-      const kx = lerp(0.2, -5.4, x);
-      const ky = lerp(5.4, 3.1, x);
-      const ax = lerp(-3.6, -9.6, x);
-      const ay = lerp(3.8, 2.5, x);
-      const t1 = segDist(u, av, -2.6, 2.0, kx, ky);
-      if (t1 < 1.08) return hit(Math.sin((u + av) * 2.2) > 0.55 ? P.dark : P.skin, 1, 0, t1 > 0.75 ? 0.8 : 0.98);
-      if (segDist(u, av, kx, ky, ax, ay) < 0.72) return hit(Math.sin((u - av) * 2.2) > 0.6 ? P.dark : P.skin, 1, 0, 0.88);
-      const fx = ax - u;
-      const fy = av - ay - 0.2;
-      if (fx > -0.5 && fx < 3.6) {
-        const L = 3.4;
-        const sp = lerp(0.34, 0.5, x);
-        if (Math.abs(fy - fx * 0.2) < 0.35 + fx * sp && fx < L - 0.5 * Math.abs(Math.sin((fy / (fx + 0.6)) * 5.4))) {
-          const ray = Math.abs(Math.sin((fy / (fx + 0.6)) * 5.4));
-          return ray > 0.72 ? hit(P.belly, 1, 0, 0.95) : hit(P.skin, 0.78, 0, 0.72);
-        }
-      }
-      return false;
+      return frogShape(e, e.pal, SCRATCH_F[0], SCRATCH_F[1]);
     },
     // tap: a fly appears; the nearest frog swims up and snaps it with its tongue
     onTap(x, y, t) {
@@ -877,7 +607,7 @@ const ANIMALS = [
         e.hunt = null;
         return false;
       }
-      const mouth = spritePoint(e, 3.8, 0, FROG_PT);
+      const mouth = spritePoint(e, 4.8, 0, FROG_PT);
       const dx = f.x - mouth.x;
       const dy = f.y - mouth.y;
       const d = hypot2(dx, dy) || 1;
@@ -959,9 +689,11 @@ const ANIMALS = [
     id: "cranes",
     label: "Crane",
     swatch: [214, 220, 238],
-    scale: 1.16,
-    radius: 17,
-    count: 8,
+    scale: 1.34,
+    radius: 18,
+    noBokeh: true,
+    zRange: [0.35, 1],
+    count: 6,
     speed: 4.2,
     turn: 0.45,
     phaseRate: 1.9,
@@ -970,9 +702,8 @@ const ANIMALS = [
     spread: 0.14,
     trail: { chars: "'`.", color: [190, 200, 225], life: 1.3, at: [[-9, 0]] },
     variants: [
-      { white: [236, 240, 248], black: [40, 42, 52], grey: [168, 176, 194], crown: [232, 52, 56] },
-      { white: [226, 232, 246], black: [46, 50, 60], grey: [160, 168, 188], crown: [222, 60, 66] },
-      { white: [214, 220, 236], black: [54, 58, 70], grey: [150, 158, 178], crown: [214, 64, 70] },
+      { white: [246, 246, 252], black: [30, 28, 42], grey: [176, 178, 206], crown: [240, 40, 46], warm: [255, 206, 190] },
+      { white: [240, 242, 252], black: [34, 32, 48], grey: [168, 172, 202], crown: [232, 48, 50], warm: [255, 198, 186] },
     ],
     prep(e, sway, t) {
       // slow, deep wingbeats with long glides in between
@@ -1002,11 +733,11 @@ const ANIMALS = [
       }
       if (u > 1.5 && u <= 8.6) {
         const w = 0.5 + 1.25 * Math.pow(clamp((5 - u) / 3.5, 0, 1), 2);
-        if (av < Math.max(w, e.thin * 0.8)) return u > 5.4 ? hitMix(P.grey, P.black, clamp((u - 5.4) * 1.2, 0, 1), 1, 0, 1.1) : hit(P.white, 1, 0, av > w * 0.7 ? 0.86 : 1);
+        if (av < Math.max(w, e.thin * 0.8)) return u > 4.6 - 1.4 * (av < 0.3 ? 0 : 1) && u < 8.2 ? hit(P.black, 1, 0, 1.2) : hit(P.white, 1, 0, av > w * 0.7 ? 0.86 : 1);
       }
       // a soft body, then the dark drooping plumes of the bustle
       const bd = ell(u, v, -0.6, 0, 4.2, 1.75);
-      if (bd < 1) return hit(P.white, 1, 0.04, bd > 0.7 ? 0.84 : bd < 0.3 ? 1.05 : 0.97);
+      if (bd < 1) return hitMix(P.white, P.warm, v > 0.5 ? 0.55 : 0, 1, 0, bd > 0.7 ? 0.84 : bd < 0.3 ? 1.05 : 0.97);
       if (u < -3 && u > -7 && av < 1.5 * Math.sqrt(Math.max(0, 1 - sq((u + 4.2) / 2.8)))) return hit(P.black, 1, 0, Math.sin(v * 5) > 0.3 ? 1.45 : 1.05);
       if (u <= -6 && u > -12.4) {
         const w = Math.max(0.2, e.thin * 0.45);
@@ -1020,10 +751,11 @@ const ANIMALS = [
         if (k) {
           const F = FEATHER;
           const lit = e.shade * (F.edge < 0.16 ? 0.72 : 1);
-          if (k === 2) return F.p < 0.34 ? hit(P.white, 1, 0, lit) : hitMix(P.grey, P.black, clamp((F.p - 0.34) * 5, 0, 1), 1, 0, lit * 1.25);
-          if (F.p > 0.72) return hit(P.black, 1, 0, lit * 1.3);
-          if (F.p > 0.6) return hit(P.grey, 1, 0, lit);
-          return hit(P.white, 1, 0.04, e.shade * (F.p < 0.14 ? 1.06 : Math.abs(F.p - 0.4) < 0.05 ? 0.85 : 0.97));
+          if (k === 2) return F.p > 0.86 ? hit(P.grey, 1, 0, lit) : hitMix(P.white, P.warm, v > 0 ? 0.5 : 0, 1, 0, lit);
+          if (F.p > 0.5 + 0.045 * Math.max(0, a - 2)) return hit(P.black, 1, 0, lit * (F.edge < 0.22 ? 0.9 : 1.6));
+          if (F.edge < 0.14 && F.p > 0.3) return hit(P.grey, 1, 0, lit * 1.05);
+          if (F.p > 0.74) return hit(P.grey, 1, 0, lit);
+          return hitMix(P.white, P.warm, v > 0 ? 0.42 : 0, 1, 0, e.shade * (F.p < 0.14 ? 1.06 : Math.abs(F.p - 0.4) < 0.05 ? 0.85 : 0.97));
         }
       }
       return false;
@@ -1177,7 +909,9 @@ const ANIMALS = [
     wobble(e, t) {
       return 0.25 * Math.sin(t * 0.2 + e.seed * 2);
     },
-    sample: sampleDragon,
+    sample(e) {
+      return sampleDragon(e) ? moonlit(e, SCRATCH_F[0], SCRATCH_F[1]) : false;
+    },
         // tap a tree of the forest and the fire catches it, then spreads through the forest
     // Only one dragon breathes at a time, and only once it faces the spot.
     onTap(x, y, t) {
@@ -1301,10 +1035,12 @@ const ANIMALS = [
     label: "Bat",
     swatch: [226, 32, 40],
     upright: true, // seen from the front, they never turn upside down
-    scale: 1.02,
+    scale: 1.24,
     radius: 19,
     extent: 17,
-    count: 9,
+    noBokeh: true,
+    zRange: [0.4, 1],
+    count: 7,
     speed: 2.6,
     turn: 1.4,
     phaseRate: 10.5,
@@ -1415,8 +1151,8 @@ const ANIMALS = [
       if (u > lead) return false;
       // bones: arm, leading finger, two long fingers, and the hook at the wrist
       const th = Math.max(0.34, e.thin * 0.55);
-      if (segDist(u, av, W[0], W[1], W[2], W[3]) < th * 1.5) return hit(BAT_FUR, 1, 0, 1.9);
-      if (segDist(u, av, W[2], W[3], W[4], W[5]) < th * 1.15) return hit(BAT_FUR, 1, 0, 1.9);
+      if (segDist(u, av, W[0], W[1], W[2], W[3]) < th * 1.5) return hit(BAT_FUR, 1, 0, u > W[0] + (av - W[1]) * 0.2 ? 3.4 : 1.9);
+      if (segDist(u, av, W[2], W[3], W[4], W[5]) < th * 1.15) return hit(BAT_FUR, 1, 0, 3.4);
       if (segDist(u, av, W[2], W[3], W[2] + 1.9, W[3] - 0.5) < th) return hit(BAT_FANG, 1, 0, 0.55);
       if (segDist(u, av, W[2], W[3], W[6] - 0.9, W[7] + 0.35) < th * 0.9) return hit(BAT_FUR, 1, 0, 2);
       if (segDist(u, av, W[2], W[3], W[8] - 1, W[9]) < th * 0.9) return hit(BAT_FUR, 1, 0, 2);
@@ -1443,7 +1179,8 @@ const ANIMALS = [
         const vein = vnoise(q * 7 + n * 3, s * 3.2, e.seed & 255);
         const k = 0.86 + 0.2 * e.flap;
         if (vein > 0.82 && s > 0.3) return hit(P.deep, 1, 0, 0.8 * k);
-        return hitMix(P.web, P.deep, clamp(s * s * 0.95 + (vein - 0.5) * 0.35 - 0.05, 0, 1), 1, 0.02, k * 1.05);
+        if (s > edge - 0.17 && !last) return hitMix(P.web, P.eye, 0.28, 1, 0, k * 1.1);
+        return hitMix(P.web, P.deep, clamp(0.72 - s * 0.95 + (vein - 0.5) * 0.4 + 0.5 * Math.pow(Math.abs(q - 0.5) * 2, 5), 0, 1), 1, 0.02, k * 1.12);
       }
       return false;
     },
@@ -2082,10 +1819,11 @@ const ANIMALS = [
     swatch: [56, 214, 152],
     side: true,
     tilt: 0.55,
-    scale: 1.3,
+    scale: 1.42,
     radius: 16,
     extent: 12,
-    count: 7,
+    noBokeh: true,
+    count: 6,
     speed: 2.9,
     turn: 1.8,
     phaseRate: 56,
@@ -2406,9 +2144,9 @@ const ANIMALS = [
     keepInView: true,
     trail: { chars: "·°", color: [90, 190, 170], life: 2.0, at: [[-22, 0]] },
     variants: [
-      { mantle: [26, 74, 78], hi: [66, 158, 146], dark: [6, 22, 26], glow: [150, 255, 222], eye: [226, 250, 206] },
-      { mantle: [84, 30, 28], hi: [172, 72, 48], dark: [24, 8, 10], glow: [255, 160, 96], eye: [255, 224, 150] },
-      { mantle: [30, 50, 74], hi: [78, 120, 160], dark: [8, 14, 26], glow: [140, 210, 255], eye: [214, 236, 255] },
+      { mantle: [30, 96, 98], hi: [96, 206, 186], dark: [8, 34, 40], glow: [186, 255, 230], eye: [236, 255, 206] },
+      { mantle: [150, 44, 34], hi: [240, 122, 76], dark: [60, 12, 14], glow: [255, 214, 150], eye: [255, 230, 160] },
+      { mantle: [46, 70, 120], hi: [122, 170, 226], dark: [14, 22, 50], glow: [190, 230, 255], eye: [220, 240, 255] },
     ],
     prep(e, sway, t) {
       const c = (e.phase / TAU) % 1;
@@ -2422,90 +2160,7 @@ const ANIMALS = [
       e.alarm = al < 0.85 ? 1 - al / 0.85 : 0;
     },
     sample(e) {
-      // Architeuthis swims mantle-forward (+u = apex/fins, -u = head/arms/long feeding tentacles)
-      const u = SCRATCH_F[0];
-      const v = SCRATCH_F[1];
-      const av = v < 0 ? -v : v;
-      const P = e.pal;
-      const fl = e.flash;
-      const jt = e.jet;
-      if (u > 13.5 || u < -23.5 || av > 7.8) return false;
-      // wide diamond/heart stabilizing rear fins undulating like silk ribbons
-      if (u > 4.2 && u < 12.6 && av < 5.6) {
-        const fs = (u - 4.2) / 8.4;
-        const finW = 4.9 * Math.sin(fs * Math.PI) * (0.85 + 0.18 * Math.sin(e.phase * 1.4 - fs * 2.2));
-        if (av < finW) {
-          const waveK = 0.92 + 0.18 * Math.sin(e.phase * 1.4 - fs * 3.0);
-          if (av < finW * 0.94 && Math.sin(fs * 26 + av * 1.6) > 0.72) return hit(P.hi, 0.9, 0, waveK * 0.85);
-          if (av > finW * 0.72) return hitMix(P.hi, WHITE, fl * 0.3, 0.94, 0.04, waveK);
-          return hit(P.mantle, 0.94, 0.02, waveK * (0.94 + 0.2 * fl));
-        }
-      }
-      // sleek torpedo-shaped mantle with subtle bioluminescent photophore stripes
-      const mt = u >= -1.8 && u <= 13.0;
-      if (mt) {
-        const s = (u + 1.8) / 14.8; // 0 = collar, 1 = pointed apex
-        const rad = 2.75 * Math.sin(clamp(s * 0.88 + 0.12, 0, 1) * Math.PI * 0.86) * (1 - 0.12 * jt) * (1 - s * 0.18);
-        if (av < rad) {
-          // bioluminescent ribs / photophore bands running along the mantle
-          const band = s > 0.15 && s < 0.85 && Math.sin(s * 24 - e.phase * 2.2) > 0.52;
-          if (band && fl > 0.05) return hitMix(P.glow, WHITE, fl * 0.45, 0.99, 0.1, 1.15);
-          if (band && Math.sin(v * 4.2 + s * 9) > 0.1) return hitMix(P.hi, P.glow, 0.55 + 0.45 * Math.sin(e.phase * 2 + s * 14), 1, 0.04, 1.08);
-          if (v < -rad * 0.4) return hit(P.hi, 0.98, 0.04, 1.04 + 0.18 * fl);
-          if (v > rad * 0.45) return hit(P.dark, 0.98, 0, 0.88);
-          return hit(P.mantle, 0.99, 0.02, (0.98 + 0.18 * fl));
-        }
-      }
-      // sculpted head collar & huge expressive abyssal eye
-      const hd = ell(u, v, -2.55, 0, 2.35, 2.35);
-      if (hd < 1) {
-        if (ell(u, v, -2.85, -0.3, 1.05, 0.95) < 1) {
-          if (ell(u, v, -2.55, -0.5, 0.28, 0.28) < 1) return hit(WHITE);
-          if (ell(u, v, -2.9, -0.25, 0.55, 0.52) < 1) return hit(SQUID_DARK);
-          return hit(P.eye, 1, 0.06, 1.06);
-        }
-        return hit(P.mantle, 0.98, 0.02, hd > 0.78 ? 0.78 : 0.94 + 0.16 * fl);
-      }
-      // 8 sleek trailing arms bundling behind the head + 2 extra-long club-tipped feeding tentacles
-      if (u < -3.6 && u > -23.2 && av < 6.8) {
-        const d = -3.6 - u;
-        const p = d / 12.2;
-        // 6 visible shorter arms waving in layered ribbons
-        if (p <= 1.08) {
-          for (let q = 0; q < 6; q++) {
-            const frac = (q / 5 - 0.5) * 2;
-            const wave = Math.sin(e.phase * 1.15 - p * 3.2 + q * 1.1) * (1.25 * p);
-            const spread = frac * (1.55 + p * 1.65 * (1 - 0.35 * jt));
-            const dv = v - (spread + wave);
-            const ad = dv < 0 ? -dv : dv;
-            const rad = Math.max(0.28, 0.72 * (1 - p * 0.68));
-            const isBack = q === 1 || q === 4;
-            if (p < 0.72 && ad < Math.max(rad, e.thin * 0.78)) {
-              return hit(isBack ? P.dark : P.mantle, isBack ? 0.88 : 0.96, 0.02, (isBack ? 0.78 : 0.98) + 0.16 * fl);
-            }
-            if (p >= 0.66 && ad < Math.max(0.55, e.thin * 0.82)) {
-              return hit(isBack ? P.mantle : P.hi, Math.min(1, (1.12 - p) * 2.4), 0, 0.8);
-            }
-          }
-        }
-        // 2 iconic EXTRA-LONG whip-like feeding tentacles with flared glowing club tips
-        const tp = d / 19.2;
-        if (tp <= 1.04) {
-          for (let side = -1; side <= 1; side += 2) {
-            const tWave = Math.sin(e.phase * 0.95 - tp * 4.4 + side * 0.8) * (1.85 * tp);
-            const tY = side * (1.15 + tp * 1.6) + tWave;
-            const dv = v - tY;
-            const ad = dv < 0 ? -dv : dv;
-            if (tp > 0.84 && ell(u, dv, -3.6 - 19.2 * 0.92, 0, 1.8, 0.92) < 1) {
-              return hitMix(P.glow, WHITE, fl * 0.4, 0.96, 0.08, 1.06);
-            }
-            if (ad < Math.max(0.36, e.thin * 0.55)) {
-              return hit(fl > 0.1 ? P.glow : P.hi, 0.96, 0, 1 - tp * 0.25);
-            }
-          }
-        }
-      }
-      return false;
+      return squidShape(e, e.pal, SCRATCH_F[0], SCRATCH_F[1]);
     },
     // tap: giant squid flashes bioluminescent photophores, blasts an indigo ASCII ink cloud & jets away
     onTap(x, y, t) {
@@ -2595,6 +2250,7 @@ const ANIMALS = [
       { back: [58, 62, 98], mid: [92, 98, 142], belly: [220, 222, 242], dark: [22, 24, 46], rim: [178, 190, 246] },
     ],
     prep(e, sway, t) {
+      sunOn(e, t);
       // slow, powerful strokes of the tail, with long glides in between
       e.stroke = 0.7 + 0.3 * Math.sin(t * 0.21 + e.seed);
       e.finWave = Math.sin(e.phase * 0.5 + 0.6);
@@ -2606,6 +2262,15 @@ const ANIMALS = [
       e.speedMod = 0.85 + 0.25 * Math.max(0, Math.sin(e.phase)) + 0.14 * e.song;
     },
     sample(e) {
+      if (!this.shape(e)) return false;
+      // the back takes the light, the belly keeps the blue of the deep
+      const k = 0.78 + 0.46 * e.sun - 0.02 * Math.max(0, SCRATCH_F[1]);
+      out.r *= k * 0.96;
+      out.g *= k;
+      out.b *= k * 1.03;
+      return true;
+    },
+    shape(e) {
       const u = SCRATCH_F[0];
       const v = SCRATCH_F[1];
       if (u > 14.6 || u < -24.5 || v > 14 || v < -8.5) return false;
@@ -3011,10 +2676,12 @@ const ANIMALS = [
     id: "fireflies",
     label: "Fireflies",
     swatch: [212, 255, 92],
-    scale: 1.3,
-    radius: 10,
+    scale: 1.0,
+    radius: 8,
     extent: 8,
-    count: 22,
+    noBokeh: true,
+    zRange: [0.3, 1],
+    count: 18,
     speed: 2.0,
     turn: 1.4,
     phaseRate: 2.4,
@@ -3024,11 +2691,9 @@ const ANIMALS = [
     spread: 1,
     trail: { chars: "·°'", color: [210, 255, 110], life: 1.2, at: [[-2, 0]] },
     variants: [
-      { glow: [218, 255, 92], core: [255, 255, 214], wing: [212, 236, 206] },
-      { glow: [255, 204, 72], core: [255, 248, 206], wing: [240, 224, 188] },
-      { glow: [96, 246, 214], core: [220, 255, 248], wing: [190, 234, 230] },
-      { glow: [255, 168, 60], core: [255, 240, 200], wing: [246, 220, 190] },
-      { glow: [164, 255, 144], core: [236, 255, 228], wing: [204, 236, 204] },
+      { glow: [214, 255, 84], core: [255, 255, 214], wing: [212, 236, 206] },
+      { glow: [255, 208, 80], core: [255, 250, 214], wing: [240, 224, 188] },
+      { glow: [176, 255, 110], core: [246, 255, 220], wing: [204, 236, 204] },
     ],
     prep(e, sway, t) {
       // slow smooth bioluminescent breathing (warmly visible even between flashes)
@@ -3041,32 +2706,7 @@ const ANIMALS = [
       e.speedMod = 0.65 + 0.45 * Math.sin(t * 0.9 + e.seed * 3);
     },
     sample(e) {
-      const u = SCRATCH_F[0];
-      const v = SCRATCH_F[1];
-      const av = v < 0 ? -v : v;
-      if (u > 5.6 || u < -5.4 || av > 6.4) return false;
-      const P = e.pal;
-      const gl = e.glow;
-      // the lantern: a teardrop of light in three soft segments
-      const ld = ell(u, v, -2.3, 0, 2.5, 1.35);
-      if (ld < 1 && u < -0.7) {
-        const seg = Math.abs(((u + 10) % 1.25) - 0.62) < 0.13;
-        return hitMix(P.glow, P.core, clamp((1 - ld) * 1.5 * gl, 0, 1), 1, 0, (0.42 + 0.72 * gl) * (seg ? 0.84 : 1));
-      }
-      // a beetle's head with two bright eyes, a warm collar, wing cases held open
-      if (ell(u, av, 3.05, 0.62, 0.36, 0.34) < 1) return hit(P.core);
-      if (ell(u, v, 2.8, 0, 0.85, 0.85) < 1) return hit(FF_BODY, 1, 0, 1.5);
-      if (ell(u, v, 1.75, 0, 0.95, 1.25) < 1) return ell(u, v, 1.75, 0, 0.5, 0.45) < 1 ? hit(FF_BODY, 1, 0, 1.4) : hit(FF_COLLAR);
-      if (ell(u, v, 0, 0, 1.5, 0.85) < 1) return hit(FF_BODY, 1, 0, 1.5);
-      if (u > 3.3 && Math.abs(av - 0.35 - (u - 3.3) * 0.75) < Math.max(0.17, e.thin * 0.42) && u < 5.3) return hit(FF_BODY, 0.9, 0, 2.3);
-      const cx = (u - 0.9) * 0.62 + (av - 0.7) * 0.78;
-      const cy = -(u - 0.9) * 0.78 + (av - 0.7) * 0.62;
-      if (ell(cx, cy, 1.5, 0.85, 1.9, 0.78) < 1) return hit(FF_CASE, 1, 0, Math.abs(cy - 0.85) < 0.2 ? 1.5 : 1.1);
-      // sheer wings, a blur of beats
-      const b = 0.35 * e.flap;
-      const wd = ell(u + 0.55 + (av - 3.2) * (0.22 + b * 0.5), av, -0.3, 3.4, 1.35, 2.8);
-      if (wd < 1) return hitMix(P.wing, P.glow, 0.45 * gl, (wd > 0.72 ? 0.42 : 0.24) + 0.14 * gl);
-      return false;
+      return fireflyShape(e, e.pal, SCRATCH_F[0], SCRATCH_F[1]);
     },
     // tap: sends a golden chime wave that swirls nearby fireflies together in a synchronized flash
     onTap(x, y, t) {
@@ -3282,20 +2922,6 @@ const ANIMALS = [
 ];
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* ---------- frogs: flies and tongues ---------- */
 
 const frogFlies = []; // { x, y, bx, by, born, ph, hunter, caught, gone }
@@ -3305,10 +2931,89 @@ const FROG_BACK = 0.3; // and to come back with the fly
 const FROG_PT = { x: 0, y: 0 };
 const FROG_TONGUE_HI = [255, 196, 210];
 const FLY_EYE = [240, 80, 70];
-const FROG_SPOTS = [-1.8, 0, 0.75, 0.6, 0.35, 0.55, -0.6, 2.3, 0.6, -2.6, 2.05, 0.5]; // u, |v|, radius
+// half the width of a frog seen from above: blunt snout, waist, bony hips
+const FROG_LINE = whaleLine([[14, 0], [5.2, 0], [5, 0.75], [4.3, 1.6], [3.2, 2.25], [2, 2.5], [0.8, 2.5], [-0.8, 2.85], [-2.4, 2.7], [-3.8, 1.9], [-4.8, 1], [-5.3, 0], [-19, 0]]);
+
+function frogShape(e, P, u, v) {
+  const av = v < 0 ? -v : v;
+  if (u > 7.4 || u < -15 || av > 9) return false;
+  // eyes that bulge out of the outline, a slit of a pupil, a bright glint
+  const ed = ell(u, av, 2.9, 2.1, 1.22, 1.12);
+  if (ed < 1) {
+    if (e.blink > 0.5) return hit(P.skin, 1, 0, 0.8);
+    if (ed > 0.72) return hit(P.lid, 1, 0, 1.05);
+    if (ell(u, av, 3.3, 2.0, 0.3, 0.3) < 1) return hit(WHITE);
+    return ell(u, av, 2.9, 2.35, 0.86, 0.36) < 1 ? hit(FROG_PUPIL) : hit(P.eye, 1, 0, 1.1 - 0.25 * ed);
+  }
+  const sw = 1 + 0.13 * e.gulp + 0.025 * e.breath;
+  if (u < 5.2 && u > -5.3) {
+    const x = (14 - u) * 4;
+    const i = x | 0;
+    const hw = (FROG_LINE[i] + (FROG_LINE[i + 1] - FROG_LINE[i]) * (x - i)) * (u < 2 ? sw : 1);
+    if (av < hw) {
+      const d = av / hw;
+      if (ell(u, av, 4.6, 0.5, 0.18, 0.18) < 1) return hit(P.dark);
+      // wet skin: a long shine on one side of the spine, folds along the flanks
+      const wet = Math.exp(-sq((v + 0.95) / 0.42)) * (u > -3 && u < 2.4 ? 1 : 0) * smooth(0.42, 0.62, vnoise(u * 1.1 + 30, 3, e.seed & 255));
+      let k = 1.1 - 0.42 * d * d * d;
+      if (Math.abs(d - 0.62) < 0.07 && u < 1.8) k *= 1.14;
+      if (d > 0.84 && u < 2.2) return hit(P.flank, 1, 0, k * 1.1);
+      if (P.kind === 1) {
+        if (worley(u * 0.55 + 40, v * 0.62 + 40, e.seed & 255).a < 0.3 + 0.08 * (WORLEY.id - 0.5)) return hit(P.dark, 1, 0, 1.1);
+      } else if (P.kind === 2) {
+        const b = Math.abs(((u + 7.2) % 3.6) - 1.8 + 0.4 * Math.sin(v * 1.6));
+        if (b < 0.72) return hit(P.dark, 1, 0, 1.2);
+      } else if (P.kind === 3) {
+        if (Math.abs(v) < 0.24) return hit(P.belly);
+        if (worley(u * 0.6 + 40, v * 0.7 + 40, e.seed & 255).a < 0.24) return hit(P.dark);
+      } else if (hash2(Math.round(u * 1.6), Math.round(v * 1.6), e.seed & 63) > 0.93) return hit(P.belly, 1, 0, 1.05);
+      if (wet > 0.3) return hitMix(P.skin, WHITE, wet * 0.6, 1, 0, 1.05);
+      return hit(P.skin, 1, 0, k);
+    }
+  }
+  // slender arms, each finger ending in a sticky disc
+  const x = e.ext;
+  if (u > -3.4 && u < 5.8 && av > 1.6) {
+    const ex = 0.7 - 1.5 * x;
+    const ey = 4.3;
+    const hx = 2.9 - 3 * x;
+    const hy = 5.7 - 0.6 * x;
+    if (segDist(u, av, 1.4, 2.2, ex, ey) < 0.62) return hit(P.skin, 1, 0, 0.88);
+    if (segDist(u, av, ex, ey, hx, hy) < 0.45) return hit(P.limb, 1, 0, 0.95);
+    for (let q = 0; q < 4; q++) {
+      const an = -0.75 + q * 0.52;
+      const tx = hx + Math.cos(an) * 1.5;
+      const ty = hy + Math.sin(an) * 1.5;
+      if (ell(u, av, tx, ty, 0.42, 0.42) < 1) return hit(P.toe, 1, 0, 1.1);
+      if (segDist(u, av, hx, hy, tx, ty) < Math.max(0.18, e.thin * 0.36)) return hit(P.toe, 1, 0, 0.92);
+    }
+  }
+  // back legs: folded like a Z, then one long line from hip to toe
+  const kx = lerp(0.3, -7.4, x);
+  const ky = lerp(5.5, 3.5, x);
+  const ax = lerp(-4.7, -11, x);
+  const ay = lerp(3.9, 2.4, x);
+  const t1 = segDist(u, av, -3.9, 1.5, kx, ky);
+  const taper = 1.12 - 0.36 * clamp((av - 1.5) / 4, 0, 1);
+  if (t1 < taper) return hit(P.kind && Math.sin((u * 0.6 + av) * 2.6) > 0.6 ? P.dark : P.limb, 1, 0, 1.08 - 0.34 * (t1 / taper));
+  const t2 = segDist(u, av, kx, ky, ax, ay);
+  if (t2 < 0.74) return hit(P.kind && Math.sin((u - av) * 2.4) > 0.6 ? P.dark : P.limb, 1, 0, 1.02 - 0.3 * t2);
+  const bx = lerp(-3.2, -13.6, x);
+  const by = lerp(6.4, 3.4, x);
+  if (segDist(u, av, ax, ay, bx, by) < 0.42) return hit(P.limb, 1, 0, 0.85);
+  for (let q = 0; q < 5; q++) {
+    const an = lerp(0.35 + q * 0.42, 2.3 + q * 0.36, x);
+    const L = q === 3 ? 2.2 : 1.6;
+    const tx = bx + Math.cos(an) * L;
+    const ty = by + Math.sin(an) * L;
+    if (ell(u, av, tx, ty, 0.38, 0.38) < 1) return hit(P.toe, 1, 0, 1.1);
+    if (segDist(u, av, bx, by, tx, ty) < Math.max(0.17, e.thin * 0.34)) return hit(P.toe, 1, 0, 0.9);
+  }
+  // webbing between the toes, only spread while it kicks
+  if (x > 0.25 && hypot2(u - bx, av - by) < 1.5) return hit(P.toe, 0.45 * x);
+  return false;
+}
 /* ---------- END frogs */
-
-
 
 
 /* ---------- dragonflies: something to look at ---------- */
@@ -3316,8 +3021,76 @@ const FROG_SPOTS = [-1.8, 0, 0.75, 0.6, 0.35, 0.55, -0.6, 2.3, 0.6, -2.6, 2.05, 
 const dragonSpots = []; // { x, y, born, until }
 const REED_LIT = [96, 190, 112];
 const DROPLET_DEEP = [40, 92, 150];
-/* ---------- END dragonflies */
+// width of a dragonfly's wings along their length: the hind pair is broad at the base
+const DRAG_FORE = [0.5, 1.15, 1.5, 1.75, 1.95, 2.05, 2.05, 1.9, 1.5, 0.6, 0];
+const DRAG_HIND = [0.7, 2.3, 2.9, 2.95, 2.8, 2.65, 2.45, 2.15, 1.65, 0.7, 0];
 
+function dragonflyShape(e, P, u, v) {
+  if (u > 6 || u < -13.4 || v > 11.6 || v < -11.6) return false;
+  const av = v < 0 ? -v : v;
+  if (av < 2.4) {
+    // eyes like two drops of oil, meeting on top of the head
+    const ed = ell(u, av, 4, 0.98, 1.12, 1.16);
+    if (ed < 1) {
+      if (ell(u, av, 4.35, 0.75, 0.3, 0.3) < 1) return hit(WHITE);
+      return hitMix(P.eye, P.eye2, clamp(ed * 0.6 + (4.6 - u) * 0.3, 0, 1), 1, 0, 1.08);
+    }
+    if (ell(u, v, 5, 0, 0.62, 0.9) < 1) return hit(P.face);
+    // the thorax: a hunched box of muscle, striped
+    const td = ell(u, v, 1.3, 0, 2, 1.55);
+    if (td < 1) {
+      const str = Math.abs(av - 0.72 - (1.3 - u) * 0.1);
+      return str < 0.17 ? hit(P.stripe) : hit(P.thorax, 1, 0, (av < 0.3 ? 1.22 : 1.04) - 0.34 * td);
+    }
+    // the abdomen: ten rings, pinched near the front, a dark line down the back
+    if (u < -0.5 && u > -12.4) {
+      const a = -0.5 - u;
+      const w = Math.max((a < 1.6 ? 0.92 - a * 0.16 : a < 4 ? 0.62 : a < 9.5 ? 0.62 + (a - 4) * 0.045 : 0.87 - (a - 9.5) * 0.13) * P.stout, e.thin * 0.8);
+      if (av < w) {
+        const s = a / 1.24;
+        const fr = s - Math.floor(s);
+        const d = av / w;
+        if (P.rings) return fr < 0.34 ? hit(P.stripe, 1, 0, 1.05) : hit(P.line, 1, 0, 1 + (1 - d) * 0.5);
+        if (fr < 0.15) return hit(P.line);
+        if (d < 0.32 && P.back) return hit(P.line, 1, 0, 1.15);
+        return hitMix(P.body, P.tail, clamp(a / 11.9, 0, 1), 1, 0, 1.16 - 0.34 * d * d);
+      }
+    }
+    if (u <= -12.2 && Math.abs(av - 0.34) < Math.max(0.2, e.thin * 0.42)) return hit(P.line);
+  }
+  if (av < 0.7) return false;
+  // four panes of glass on a net of black veins
+  for (let k = 0; k < 2; k++) {
+    const L = k ? 10 : 10.6;
+    const h = (av - 0.7) / L;
+    if (h >= 1) continue;
+    const beat = k ? -e.beat : e.beat;
+    const x = h * L;
+    const T = k ? DRAG_HIND : DRAG_FORE;
+    const q = h * 10;
+    const wd = T[q | 0] + (T[(q | 0) + 1] - T[q | 0]) * (q - (q | 0));
+    const lead = (k ? 0.35 : 2.15) + (k ? -0.1 : 0.13) * x + 0.12 * beat * x * (0.5 + h) - 1.1 * h * h * h; // front edge
+    const y = lead - u; // 0 at the front edge, grows backward
+    if (y < 0 || y > wd) continue;
+    const fine = Math.max(0.22, e.thin * 0.46);
+    if (h > 0.8 && h < 0.9 && y < 0.5) return hit(P.mark);
+    if (y < fine) return hitMix(P.vein, P.glass, 0.25, 0.95);
+    if (P.amber && h < 0.2) return hit(P.amber, 0.72);
+    // oil on water: the colour slides as the wing moves
+    const g = 0.5 + 0.5 * Math.sin(x * 0.62 + y * 1.4 + e.heading * 2 + e.phase * 0.02 + k * 2);
+    const flash = Math.pow(Math.max(0, Math.sin(x * 0.42 + e.heading * 3 + e.seed)), 5);
+    const net = Math.abs(((x * 0.86 + (y > wd * 0.45 ? 0.5 : 0)) % 1) - 0.5) < 0.13 || Math.abs(y - wd * 0.45) < 0.12;
+    const al = 0.3 + 0.06 * beat;
+    if (wd - y < 0.24) return hit(P.glass, al + 0.3);
+    if (net) return hitMix(P.vein, P.glass, 0.45, al + 0.22);
+    return hitMix(P.glass, g > 0.5 ? DRAG_ROSE : DRAG_MINT, Math.abs(g - 0.5) * 1.1, al + 0.5 * flash, 0, 1);
+  }
+  return false;
+}
+const DRAG_ROSE = [255, 190, 214];
+const DRAG_MINT = [160, 255, 226];
+
+/* ---------- END dragonflies */
 
 
 /* ---------- cranes: flying in a V ---------- */
@@ -3325,13 +3098,6 @@ const DROPLET_DEEP = [40, 92, 150];
 const craneFlocks = []; // { lead, members, born, until, dir, px, py, vx, vy }
 const CRANE_WING = { sa: 1, su: 2.6, tu: -3.1, ts: -0.6, bow: 0.5, sw: 1.25, sc: 0.8, wu: 2.6, wa: 7.6, n: 6, t0: 0.06, t1: 1.5, L0: 7.6, L1: 5.4, w: 0.72 };
 /* ---------- END cranes */
-
-
-
-
-
-
-
 
 
 /* ---------- bats: a lantern in the dark ---------- */
@@ -3356,12 +3122,174 @@ function batShape(e) {
 const jellyWaves = []; // { x, y, born, lit }
 const JELLY_LIGHT = [200, 226, 255];
 const JELLY_DEEP = [70, 120, 255];
-const JELLY_THREADS = [-0.92, 0.92, -0.58, 0.58, -0.3, 0.3];
+
+const JEL_THREADS = [-0.97, 0.97, -0.72, 0.72, -0.45, 0.45, -0.18, 0.2];
+
+function jellyShape(e, P, u, v) {
+  const av = v < 0 ? -v : v;
+  if (av > 10 || u > 6.8 || u < -24) return false;
+  const gl = e.glow;
+  const x = v / e.Rw;
+  const ax = x < 0 ? -x : x;
+  const lit = (1 + 0.3 * e.c) * (1 + 0.25 * gl);
+  // the bell is a bowl of glass: the far rim shows through the near one
+  if (ax < 1.03 && u > -2.6) {
+    const H = e.H;
+    const q = Math.sqrt(Math.max(0, 1 - x * x));
+    const dome = H * Math.pow(q, 0.8);
+    const lap = 0.42 * Math.abs(Math.cos(x * 8.2));
+    const rimN = -1.15 * q * (1 - 0.5 * e.c) - lap; // near edge of the opening
+    const rimF = 0.75 * q * (1 - 0.6 * e.c); // far edge, seen through it
+    if (u < dome && u > rimN) {
+      const d = sq(Math.max(0, u) / H) + x * x;
+      if (dome - u < 0.42 + 0.3 * q) return hitMix(P.edge, WHITE, 0.25 + 0.35 * gl + 0.2 * (x < 0 ? 1 : 0), 0.96, 0, lit);
+      if (u < rimN + 0.5) return hitMix(P.edge, WHITE, 0.15 + 0.4 * gl, 0.95, 0, lit);
+      if (ell(u, v, H * 0.68, -e.Rw * 0.36, 0.5, 1.15) < 1) return hit(WHITE, 0.95);
+      // meridians converge at the top
+      const m = x / Math.max(0.2, Math.sqrt(Math.max(0.04, 1 - sq(clamp(u, 0, H) / (H * 1.05)))));
+      const inside = u < rimF;
+      if (P.kind === 1) {
+        // a moon jelly: a four-leaf clover glowing in clear water
+        const cu = u - 1.75;
+        const pet = Math.abs(hypot2(cu * 1.35, av - 1.35) - 0.95);
+        if (pet < 0.36) return hitMix(P.core, WHITE, 0.2 + 0.5 * gl, 1, 0, lit);
+        if (hypot2(cu * 1.35, av - 1.35) < 0.7) return hit(P.arm, 0.75, 0, lit);
+        const r = Math.abs(((m * 5 + 40) % 1) - 0.5) < 0.09;
+        return hitMix(P.bell, P.core, r ? 0.4 : 0.12 + 0.3 * gl, r ? 0.75 : inside ? 0.62 : 0.5, 0, lit * (0.72 + 0.3 * d));
+      }
+      // a sea nettle: broad rays of deep colour on amber glass
+      const ray = Math.abs(((m * 3.6 + 40.5) % 1) - 0.5) * 2;
+      const w = 0.3 + 0.3 * (1 - clamp(u / H, 0, 1));
+      const c = ray < w && !inside ? P.stripe : P.bell;
+      const heart = Math.exp(-sq((u - 0.8) / 1.5) - sq(v / 2.1));
+      return hitMix(c, P.core, clamp(heart * (c === P.bell ? 0.7 : 0.25) + 0.35 * gl + 0.1 * (1 - d), 0, 1), inside ? 0.8 : 0.96, 0, lit * (0.66 + 0.4 * d));
+    }
+    if (gl > 0.05 && u > dome && u < dome + 1.6) return glyph("·:°", P.edge, gl * (1 - (u - dome) / 1.6) * 0.8);
+  }
+  const depth = -u;
+  if (depth < 0.4) return false;
+  const ga = 1 + 0.45 * gl;
+  // lace: long ruffled arms, folding over themselves as they trail
+  const LA = P.kind === 1 ? 8.5 : 17;
+  if (depth < LA) {
+    const f = depth / LA;
+    for (let q = 0; q < 3; q++) {
+      const s = q - 1;
+      const c = s * (1.15 - 0.45 * f) + 1.5 * Math.sin(e.phase * 0.55 - depth * 0.3 + s * 1.3) * f + 0.35 * Math.sin(depth * 1.1 + q * 2 + e.phase * 0.3);
+      const w = (0.95 + 0.5 * Math.sin(depth * 2.7 + q * 1.9 - e.phase * 0.5)) * (1 - 0.72 * f) * (P.kind === 1 ? 0.7 : 1);
+      const y = v - c;
+      const ay = y < 0 ? -y : y;
+      if (ay < w) {
+        const a = Math.min(1, (1 - 0.85 * f) * ga);
+        if (ay > w - 0.34) return hitMix(P.lace, WHITE, 0.35 + 0.4 * gl, 0.95 * a);
+        return hitMix(P.lace, P.arm, clamp(0.25 + 0.5 * Math.sin(depth * 2.1 + y * 2), 0, 1), 0.72 * a, 0, 0.92);
+      }
+    }
+  }
+  // threads finer than hair, drawn after the bell in long lazy waves
+  const n = P.kind === 1 ? 8 : 6;
+  for (let q = 0; q < n; q++) {
+    const s = JEL_THREADS[q];
+    const L = P.kind === 1 ? 4.6 : 23 - (q % 3) * 3;
+    if (depth > L) continue;
+    const c = s * e.Rw * (1 - 0.14 * e.c) * (1 - 0.012 * depth) + (0.9 + (q % 3) * 0.3) * Math.sin(e.phase * 0.5 - depth * 0.24 + s * 3) * (depth / 9);
+    const y = Math.abs(v - c);
+    if (y > 0.6) continue;
+    const run = (((depth * 0.11 - e.phase * 0.1 + q * 0.37) % 1) + 1) % 1;
+    const bead = gl > 0.1 && run < 0.16;
+    if (y < (bead ? 0.5 : Math.max(0.22, e.thin * 0.5))) return bead ? hit(P.core, Math.min(1, (1.05 - depth / L) * ga)) : hit(P.arm, Math.min(1, 0.85 * (1 - depth / L) * ga));
+  }
+  return false;
+}
+
 /* ---------- END jellyfish */
 
 
+/* ---------- koi ---------- */
 
+// half the width of a koi seen from above, nose to tail stalk
+const KOI_LINE = whaleLine([[14, 0], [8.1, 0], [7.8, 0.95], [7, 1.65], [5.6, 2.25], [3.6, 2.75], [1, 2.95], [-1.6, 2.7], [-4.4, 2], [-7, 1.2], [-8.8, 0.82], [-10, 0.75], [-19, 0]]);
 
+function koiShape(e, P, u, v) {
+  if (u < -19.5 || u > 9.5 || v > 10 || v < -10) return false;
+  // the whole fish bends: barely at the head, a wide sweep at the tail
+  const tw = clamp((6 - u) / 19, 0, 1.35);
+  const c = e.amp * Math.sin(e.phase - u * 0.27) * tw * tw * 1.9;
+  const w = v - c;
+  const av = w < 0 ? -w : w;
+  if (u > 7 && u < 9.2 && av > 0.5 && av < 2.4 && Math.abs(av - 0.8 - (9.2 - u) * 0.0 - (u - 7) * 0.55) < Math.max(0.14, e.thin * 0.36)) return hit(e.fin, 0.75);
+  const x = (14 - u) * 4;
+  const i = x | 0;
+  const hw = u > 8.1 || u < -10 ? 0 : (KOI_LINE[i] + (KOI_LINE[i + 1] - KOI_LINE[i]) * (x - i)) * (u > 3 ? 1 + 0.06 * e.gulp : 1);
+  if (av < hw) {
+    // the back fin folds from side to side along the spine
+    if (u < 1.6 && u > -5.6) {
+      const s = (1.6 - u) / 7.2;
+      const d = w - 0.55 * Math.sin(e.phase * 0.8 - u * 0.35) * s;
+      if (Math.abs(d) < 0.34 + 0.4 * Math.sin(Math.PI * Math.pow(s, 0.6))) return hitMix(e.fin, P.base, 0.25, 1, 0, Math.sin(u * 5.5 + d) > 0.1 ? 1.06 : 0.82);
+    }
+    if (ell(u, av, 5.6, 1.72, 0.52, 0.42) < 1) return ell(u, av, 5.8, 1.78, 0.2, 0.18) < 1 ? hit(WHITE) : hit(KOI_EYE);
+    if (ell(u, av, 7.2, 0.62, 0.22, 0.2) < 1) return hit(KOI_EYE, 0.7);
+    const d = av / hw;
+    let col = P.base;
+    const n = vnoise(u * 0.23 + 60 + (e.seed % 91), w * 0.2 + 60, e.seed & 255);
+    const n2 = vnoise(u * 0.7 + 60, w * 0.7 + 60, (e.seed & 255) + 1);
+    let mark = false;
+    if (P.crown) mark = ell(u, w, 4.3, 0, 1.55, 1.5) < 1;
+    else mark = n + 0.07 * (n2 - 0.5) > P.thr && !(d > 0.86 && P.thr < 0.6);
+    if (mark) col = P.patch;
+    if (P.dark && vnoise(u * 0.4 + 30 + (e.seed % 37), w * 0.5 + 30, (e.seed & 255) + 3) > 0.71 && u < 6.4) col = P.dark;
+    // round back: lit along the top, cool shade down the sides
+    const top = Math.exp(-sq((w + 0.7) / 1.25));
+    let k = 0.96 + 0.16 * top;
+    // rows of scales behind the gill covers, each with its own small shadow
+    if (u < 3.2 && d < 0.9) {
+      const row = Math.floor(w / 0.86 + 40);
+      const sx = ((u / 1.12 + (row & 1) * 0.5 + 40) % 1) - 0.5;
+      const sy = ((w / 0.86 + 40) % 1) - 0.5;
+      if (P.net) k *= sx * sx + sy * sy > 0.17 && sx < 0.12 ? 0.76 : 1.08;
+      else if (sx * sx + sy * sy * 0.8 > 0.22 && sx < 0.05) k *= 0.9;
+    }
+    if (u > 2.7 && u < 4.4 && Math.abs(u - 4 + sq(av * 0.44)) < 0.16 && av > 0.9) k *= 0.78;
+    if (d > 0.72 && col !== P.dark) return hitMix(col, P.shade, (d - 0.72) * 2.3, 1, 0, k);
+    if (P.metal && top > 0.72 && n2 > 0.45) return hitMix(col, WHITE, 0.42, 1, 0, k);
+    return hit(col, 1, 0, k);
+  }
+  // fins like wet silk: rays, a bright edge, more and more sheer
+  if (av < 9 && u > -8 && u < 6) {
+    for (let q = 0; q < 2; q++) {
+      const z = q ? 0.58 : 1;
+      const an = (q ? 0.7 : 0.92) + 0.26 * e.finPhase * (q ? -1 : 1) + (w < 0 ? 0.08 : -0.08);
+      const bx = (av - (q ? 1.7 : 2.3)) / z;
+      const by = ((q ? -3.7 : 3) - u) / z;
+      const fx = bx * Math.sin(an) + by * Math.cos(an);
+      const fy = -bx * Math.cos(an) + by * Math.sin(an);
+      if (fx < -0.5 || fx > 6.8) continue;
+      const r = fx / 6.8;
+      const wd = 0.4 + 2 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.06 + r * 0.8)), 0.9) * (r > 0.8 ? Math.sqrt(Math.max(0, 1 - sq((r - 0.8) / 0.2))) : 1);
+      if (fy > -wd * 0.72 && fy < wd) {
+        if (P.dark && r < 0.4 && !q) return hit(P.dark, 0.9);
+        const ray = Math.sin((fy / (fx + 1.3)) * 30) > 0.05;
+        const edge = fy > wd - 0.34 || r > 0.93;
+        return hitMix(P.base, e.fin, clamp(r * 2, 0, 1), edge ? 0.78 : (ray ? 0.66 : 0.36) * (1 - 0.3 * r));
+      }
+    }
+  }
+  if (u <= -9) {
+    const tt = -9 - u;
+    const y = w - 0.8 * Math.sin(e.phase - 9 * 0.27 + tt * 0.34 + 2.4) * (tt / 9);
+    const ay = y < 0 ? -y : y;
+    const fw = 0.6 + 3.9 * Math.pow(tt / 10, 0.8);
+    const lobe = tt > 7 ? Math.sqrt(Math.max(0, 1 - sq((tt - 7) / 3.2))) : 1;
+    if (ay < fw * lobe && !(tt > 3.6 && ay < (tt - 3.6) * 0.5)) {
+      const ray = Math.sin((ay / (tt + 1.4)) * 38) > 0;
+      return hitMix(P.base, e.fin, clamp(tt / 4, 0, 1), (ay > fw * lobe - 0.4 ? 0.85 : ray ? 0.74 : 0.42) * (1 - 0.045 * tt));
+    }
+  }
+  return false;
+}
+
+/* ---------- END koi */
 
 /* ---------- butterflies: tap-grown flowers ---------- */
 
@@ -3446,24 +3374,115 @@ function drawFlower(fl, age) {
     return false;
   }, a, false, S * z * 1.2);
 }
-// the pattern: a glowing base, dark veins, a dark rim beaded with pale spots
-function butterflyWing(P, p, ang, s, shade, hind) {
-  if (p > 0.8) {
-    const b = Math.abs((((ang * 5.2) % 1) + 1) % 1 - 0.5);
-    if (p > 0.85 && p < 0.955 && b < 0.2) return hit(P.spot, 1, 0, shade);
-    return hit(P.rim, 1, 0, shade * 1.25);
+// wings traced from pinned specimens, seen from above
+const WING_FORE = polar([[28, 0], [34, 6], [43, 9.4], [51, 11.2], [57, 11], [65, 9.6], [76, 8.6], [87, 8.2], [96, 7.4], [103, 4.4], [106, 0]]);
+const WING_HIND = polar([[84, 0], [92, 5.6], [102, 7.3], [116, 7.9], [130, 7.8], [143, 7.4], [154, 6.4], [164, 5], [174, 3], [180, 0]]);
+const WING_TAIL = polar([[84, 0], [92, 5.4], [102, 7], [116, 7.6], [130, 7.7], [140, 7.8], [146, 8.6], [150, 11.2], [154, 11.4], [157, 7.2], [164, 5.2], [174, 3], [180, 0]]);
+const VEIN_FORE = [44, 54, 63, 73, 84, 95];
+const VEIN_HIND = [100, 112, 124, 136, 148, 161];
+
+function butterflyShape(e, P, u, v) {
+  const av = v < 0 ? -v : v;
+  // a slim furry body and two clubbed antennae
+  if (av < 1.2) {
+    if (ell(u, v, 3.7, 0, 0.72, 0.72) < 1) return av > 0.36 ? hit(P.eye) : hit(P.body, 1, 0, 1.2);
+    if (ell(u, v, 1.7, 0, 1.7, 0.95) < 1) return hit(P.fur, 1, 0, 1.12 - 0.35 * av);
+    if (u < 0.5 && u > -5.4 && av < 0.62 * Math.sqrt(Math.max(0, 1 - sq((u + 2.2) / 3.3)))) return hit(P.body, 1, 0, Math.sin(u * 4.4) > 0 ? 1.25 : 0.8);
   }
-  // an eye on the hindwing, a pale band on the forewing
-  if (hind && p > 0.5 && p < 0.74 && Math.abs(ang - 2.12) < 0.2) return Math.abs(ang - 2.12) < 0.09 && p > 0.57 && p < 0.68 ? hit(P.spot, 1, 0, shade) : hit(P.rim, 1, 0, shade * 1.3);
-  if (!hind && p > 0.6 && p < 0.74 && s < 0.42) return hit(P.spot, 0.95, 0, shade * 0.95);
-  const vein = Math.abs((((ang * 3.3 + 0.2) % 1) + 1) % 1 - 0.5) * p;
-  if (p > 0.3 && vein < 0.055) return hit(P.deep, 1, 0, shade * 0.72);
-  if (p > 0.68) return hit(P.deep, 1, 0, shade);
-  return p < 0.4 ? hitMix(P.glow, P.wing, p * 2.5, 1, 0.04, shade * 1.05) : hitMix(P.wing, P.deep, (p - 0.4) * 2, 1, 0.04, shade * 1.05);
+  if (u > 4 && u < 9.4 && av < 4.2) {
+    const s = (u - 4) / 4.6;
+    if (s < 1 && Math.abs(av - (0.25 + 2.9 * s * (0.55 + 0.45 * s))) < Math.max(0.17, e.thin * 0.42)) return hit(P.body, 0.95, 0, 1.5);
+    if (ell(u, av, 8.7, 3.2, 0.5, 0.42) < 1) return hit(P.tip);
+  }
+  const f = e.f;
+  if (av < 0.25 || av > 11.2 * f + 0.4) return false;
+  const w = (av - 0.25) / f; // folded wings look narrower
+  // the forewing lies over the hindwing
+  let du = u - 1.5;
+  let r = hypot2(du, w);
+  let deg = Math.atan2(w, du) * 57.2958;
+  let m = polarAt(WING_FORE, deg);
+  if (r < m) return wingPattern(e, P, r / Math.max(m, 7.2), deg, r, false, v);
+  du = u - 0.6;
+  r = hypot2(du, w);
+  deg = Math.atan2(w, du) * 57.2958;
+  m = polarAt(P.tail ? WING_TAIL : WING_HIND, deg) * (1 + (P.tail ? 0 : 0.02 * Math.sin(deg * 0.52)));
+  if (r < m) return wingPattern(e, P, r / Math.max(m, 6), deg, r, true, v);
+  return false;
 }
+
+function wingPattern(e, P, p, deg, r, hind, v) {
+  // the wings are thin: light comes through them, and scales flash as they tilt
+  const sheen = e.sheen * (0.6 + 0.4 * Math.sin(deg * 0.05 + (v < 0 ? 1.6 : 0) + e.f * 3));
+  const k = 0.82 + 0.22 * e.f + 0.2 * sheen;
+  const V = hind ? VEIN_HIND : VEIN_FORE;
+  let vd = 99;
+  let cell = 0; // which space between two veins, and how far across it
+  for (let q = 0; q < 6; q++) {
+    const d = Math.abs(deg - V[q]);
+    if (d < vd) vd = d;
+    if (deg > V[q]) cell = q + 1;
+  }
+  const a0 = cell ? V[cell - 1] : hind ? 88 : 34;
+  const a1 = cell < 6 ? V[cell] : hind ? 172 : 104;
+  const mid = Math.abs((deg - a0) / (a1 - a0) - 0.5) * 2; // 0 between the veins .. 1 on one
+  const vein = p > 0.44 && vd * r * 0.0175 < Math.max(0.17, e.thin * 0.36);
+  const front = !hind && deg < 42;
+  const apex = !hind && deg < 63;
+  const kind = P.kind;
+  if (kind === 0) {
+    // a morpho: metal blue, black-edged, white beads at the tip
+    const b = hind ? 0.86 : apex ? 0.7 + (deg - 42) * 0.006 : 0.84;
+    if (p > b || front) return p > b + 0.07 && p < 0.96 && mid < 0.4 ? hit(P.spot, 1, 0, 0.95) : hit(P.rim, 1, 0, 1 + 0.4 * (1 - p));
+    if (vein) return hit(P.deep, 1, 0, k * 0.8);
+    return p < 0.5 ? hitMix(P.glow, P.wing, p * 1.7 + 0.1 - 0.5 * sheen, 1, 0.02, k) : hitMix(P.wing, P.deep, (p - 0.5) * 2.2 - 0.6 * sheen, 1, 0.02, k);
+  }
+  if (kind === 1) {
+    // a monarch: stained glass, black leading, two rows of white dots
+    if (p > 0.84 || (apex && p > 0.68) || front) {
+      if (p > 0.88 && p < 0.95 && Math.abs(mid - 0.4) < 0.3) return hit(P.spot);
+      if (apex && p > 0.7 && p < 0.79 && mid < 0.5) return hit(P.glow, 1, 0, 1.05);
+      return hit(P.rim);
+    }
+    if ((vein && (cell & 1)) || (hind ? false : Math.abs(p - 0.5) < 0.03)) return hit(P.rim, 1, 0, 1.2);
+    return hitMix(P.glow, P.wing, clamp(p * 1.2, 0, 1), 1, 0, k * (1.06 - 0.16 * mid));
+  }
+  if (kind === 2) {
+    // a tiger swallowtail: ink stripes from the leading edge, blue dust behind
+    if (hind) {
+      if (p > 0.92 || deg > 168) return hit(P.rim);
+      if (p > 0.7) return deg > 144 && p > 0.74 && p < 0.88 ? hit(P.eyespot) : p > 0.82 && mid < 0.5 ? hit(P.glow) : p < 0.82 && mid < 0.75 ? hit(P.dust) : hit(P.rim);
+      if (vein && p > 0.5) return hit(P.rim, 1, 0, 1.4);
+    } else {
+      if (p > 0.82 || front) return p > 0.86 && p < 0.95 && mid < 0.5 ? hit(P.glow) : hit(P.rim);
+      const x = r * Math.cos((deg - 64) * 0.0175) * 0.093;
+      const bar = deg < 68 ? 1 : clamp((94 - deg) / 26, 0, 1);
+      for (let q = 0; q < 3; q++) if (Math.abs(x - 0.27 - q * 0.2) < 0.04 * bar) return hit(P.rim);
+      if (vein && p > 0.6) return hit(P.deep, 1, 0, 0.8);
+    }
+    return hitMix(P.glow, P.wing, p, 1, 0, k);
+  }
+  if (kind === 3) {
+    // an emerald swallowtail: green dust on black, one band of turquoise light
+    const c = hind ? 0.56 : 0.62 - (deg - 60) * 0.0016;
+    const h = 0.1 + (hind ? 0.02 : 0) + 0.02 * mid;
+    const d = Math.abs(p - c);
+    if (d < h && !front) return vein ? hit(P.wing, 1, 0, 0.8) : hitMix(P.glow, P.wing, d / h - 0.4 * sheen, 1, 0.02, k * 1.05);
+    if (hind && p > 0.8 && p < 0.9 && mid < 0.55) return hit(deg > 146 ? P.eyespot : P.wing, 1, 0, 0.95);
+    return hash2(Math.round(r * 2.2), Math.round(deg * 0.35), 9) < 0.24 - 0.2 * p + 0.25 * sheen ? hit(P.deep, 1, 0, k * 1.1) : hit(P.rim);
+  }
+  // a purple emperor: violet silk over brown, a broken white band
+  if (p > 0.88 || front) return hit(P.rim, 1, 0, 1.2);
+  const band = Math.abs(p - (hind ? 0.5 : 0.6)) < 0.055;
+  if (band && mid < 0.75) return hit(P.spot, 1, 0, 0.98);
+  if (apex && p > 0.74 && p < 0.82 && mid < 0.5) return hit(P.spot);
+  const es = hind ? ell(deg, r, 142, 5.4, 9, 0.9) : 9;
+  if (es < 1) return es < 0.3 ? hit(P.spot) : es < 0.62 ? hit(P.rim) : hit(P.eyespot);
+  if (vein) return hit(P.deep, 1, 0, k * 0.7);
+  return hitMix(P.wing, P.deep, clamp(p * 1.3 - 0.35 - 0.7 * sheen, 0, 1), 1, 0.02, k);
+}
+
 /* ---------- END butterflies */
-
-
 
 
 /* ---------- fish: gone fishing ---------- */
@@ -3569,6 +3588,68 @@ const SQUID_INK = [6, 14, 18];
 const SQUID_INK_HI = [34, 84, 84];
 const SQUID_INK_CHARS = "@#%&~*·";
 const SQUID_ALARM = [242, 196, 98];
+function squidShape(e, P, u, v) {
+  const av = v < 0 ? -v : v;
+  if (u > 13.6 || u < -23.6 || av > 8) return false;
+  const fl = e.flash;
+  // lights on the skin run from the tail to the eyes
+  const lamp = (s, row) => Math.pow(0.5 + 0.5 * Math.sin(s * 9 - e.phase * 1.6 + row), 4);
+  if (u > -2 && u < 13.4) {
+    const s = (13.4 - u) / 15.4; // 0 tail point .. 1 collar
+    const r = (2.95 * Math.pow(Math.sin(Math.PI * 0.5 * Math.min(1, s * 1.35)), 0.8) + 0.25 * smooth(0.86, 1, s)) * (1 - 0.13 * e.jet * (1 - s * 0.4));
+    if (av < r) {
+      const d = v / r;
+      const wet = Math.exp(-sq((d + 0.42) / 0.16));
+      const spot = worley(u * 0.95 + 40, v * 1.1 + 40, e.seed & 255);
+      let k = 1.12 - 0.5 * d * d + 0.12 * -d;
+      if (Math.abs(av - r * 0.72) < 0.24 && WORLEY.id > 0.35 && s > 0.12) return hitMix(P.hi, P.glow, clamp(0.25 + 0.75 * lamp(s, 0) + fl, 0, 1), 1, 0, 1.05);
+      if (spot.a < 0.3) return hit(P.dark, 1, 0, 1.5 + 1.4 * fl);
+      if (wet > 0.35) return hitMix(P.hi, WHITE, wet * 0.5, 1, 0, 1);
+      return hitMix(P.mantle, P.hi, clamp(0.45 - d * 0.45 + 0.4 * fl, 0, 1), 1, 0, k);
+    }
+    // fins like a pair of wings, sheer at the hem, rippling front to back
+    if (u > 3.6) {
+      const f = (13 - u) / 9.4;
+      const w = r + 4.6 * Math.pow(Math.sin(Math.PI * Math.pow(clamp(f, 0, 1), 0.82)), 0.85) * (0.9 + 0.12 * Math.sin(e.phase * 1.4 - f * 5));
+      if (f > 0 && f < 1 && av < w) {
+        const q = (av - r) / (w - r);
+        const fold = 0.5 + 0.5 * Math.sin(e.phase * 1.4 - f * 9 + q * 1.5);
+        if (q > 0.86) return hitMix(P.hi, P.glow, 0.35 + 0.5 * fl, 0.9);
+        return hitMix(P.mantle, P.hi, fold * 0.7, 0.92 - 0.42 * q, 0, 0.8 + 0.35 * fold);
+      }
+    }
+  }
+  // the head: narrow, with an eye as wide as a plate on each side
+  if (u <= -1.6 && u > -5.2) {
+    const ed = ell(u, av, -3.2, 1.65, 1.0, 0.86);
+    if (ed < 1) return ell(u, av, -2.95, 1.85, 0.26, 0.24) < 1 ? hit(WHITE) : ed < 0.42 ? hit(SQUID_DARK) : hit(P.eye, 1, 0, 1.08);
+    if (av < 1.75 - 0.09 * sq(u + 3)) return hitMix(P.mantle, P.hi, v < 0 ? 0.55 : 0.1, 1, 0, 1.05 - 0.12 * av + 0.3 * fl);
+  }
+  if (u < -4.2) {
+    const d = -4.2 - u;
+    // eight arms, thick at the root, woven together and drawn to a point
+    const p = d / 11.5;
+    if (p < 1) for (let q = 0; q < 6; q++) {
+      const f = (q - 2.5) / 2.5;
+      const c = f * (1.15 + p * (2.1 - 1.3 * e.jet)) + Math.sin(e.phase * 1.05 - p * 3.4 + q * 1.25) * 1.15 * p;
+      const w = 0.74 * Math.pow(1 - p, 0.7) + 0.1;
+      const y = v - c;
+      if (Math.abs(y) < Math.max(w, e.thin * 0.42)) {
+        if (y > w * 0.35 && p > 0.15 && (d * 1.5) % 1 < 0.45) return hitMix(P.hi, P.glow, 0.3 + 0.6 * fl, 1);
+        return hitMix(P.mantle, P.hi, y < 0 ? 0.6 : 0.12, 1, 0, (q & 1 ? 0.82 : 1.05) * (1 - 0.25 * p) + 0.3 * fl);
+      }
+    }
+    // the two long whips, ending in clubs set with hooks
+    const m = d / 19;
+    if (m < 1) for (let s = -1; s <= 1; s += 2) {
+      const y = Math.abs(v - s * (0.8 + m * 2.3) - Math.sin(e.phase * 0.85 - m * 4.6 + s * 0.8) * 1.9 * m);
+      const club = m > 0.84 ? 0.85 * Math.sin(Math.PI * clamp((m - 0.84) / 0.16, 0, 1)) : 0;
+      if (y < Math.max(0.24 + club, e.thin * 0.42)) return club > 0.3 ? hitMix(P.hi, P.glow, y < club * 0.5 ? 0.85 : 0.35, 1, 0, 1 + 0.2 * fl) : hit(P.hi, 0.95, 0, 0.92 + 0.3 * fl);
+    }
+  }
+  return false;
+}
+
 /* ---------- END squid */
 
 /* ---------- whale: harmonic whale song ---------- */
@@ -4180,6 +4261,30 @@ const FF_GOLD = [232, 255, 112];
 const FF_COLLAR = [240, 120, 84];
 const FF_CASE = [74, 58, 66];
 const FF_AMBER = [150, 190, 40];
+function fireflyShape(e, P, u, v) {
+  const av = v < 0 ? -v : v;
+  if (u > 5.4 || u < -5 || av > 5.6) return false;
+  const gl = e.glow;
+  // the lantern: three rings of cold light, almost white at the heart
+  const ld = ell(u, v, -2.2, 0, 2.2, 1.3);
+  if (ld < 1 && u < -0.9) return hitMix(P.glow, P.core, clamp((1.25 - ld) * gl, 0, 1), 1, 0, (0.5 + 0.66 * gl) * (Math.abs(((u + 10) % 1.2) - 0.6) < 0.12 ? 0.86 : 1));
+  // a flat amber shield over the head, one dark spot on it
+  const sd = ell(u, v, 2.2, 0, 1.0, 1.25);
+  if (sd < 1) return av < 0.42 && u < 2.9 ? hit(FF_BODY, 1, 0, 1.5) : hitMix(FF_COLLAR, FF_STRAW, sd * 0.7, 1, 0, 0.92);
+  if (ell(u, av, 3.3, 0.55, 0.38, 0.36) < 1) return hit(FF_BODY, 1, 0, 1.6);
+  if (u > 3.3 && Math.abs(av - 0.3 - (u - 3.3) * 0.62) < Math.max(0.16, e.thin * 0.38)) return hit(FF_CASE, 0.9, 0, 1.6);
+  // slate wing cases edged in straw, parted for flight
+  const cx = (u - 1) * -0.86 + (av - 0.5) * 0.5;
+  const cy = (u - 1) * 0.5 + (av - 0.5) * 0.86;
+  const cd = ell(cx, cy, 1.9, 0.35, 2.15, 0.82);
+  if (cd < 1) return cd > 0.68 && cy > 0.35 ? hit(FF_STRAW, 1, 0, 0.92) : hit(FF_CASE, 1, 0, 1.2 - 0.3 * cd);
+  if (ell(u, v, 0, 0, 1.5, 0.8) < 1) return hit(FF_BODY, 1, 0, 1.3);
+  const wd = ell(u + 0.3 + (av - 3) * (0.34 + 0.24 * e.flap), av, 0, 3, 1.05, 2.5);
+  if (wd < 1) return hitMix(P.wing, P.glow, 0.5 * gl, (wd > 0.7 ? 0.4 : 0.2) + 0.16 * gl);
+  return false;
+}
+const FF_STRAW = [226, 190, 120];
+
 /* ---------- END fireflies */
 
 /* ---------- turtle: giant bubble boop ---------- */
@@ -4268,10 +4373,6 @@ function turtleShape(e, P, u, v) {
   return false;
 }
 /* ---------- END turtle */
-
-
-
-
 
 
 /* ---------- dragons ----------
@@ -4731,6 +4832,28 @@ function dragonAim(s, t) {
   if (best) best.breath = { x: s.x, y: s.y, tree: s.tree, t0: t, fireAt: Infinity, end: Infinity, rel: 0, range: 0 };
   else if (s.tree && s.tree.at < 0) s.tree.at = t;
 }
+// one wing faces the moon, the other falls into its own shade; the skin between the
+// fingers is thin enough to glow, and every scale has a wet edge
+function moonlit(e, u, v) {
+  const av = v < 0 ? -v : v;
+  const h = e.heading;
+  const face = (Math.sin(h) * 0.66 - Math.cos(h) * -0.75) * (v < 0 ? 1 : -1); // how much this side leans to the light
+  const far = clamp((av - 1.5) / 11, 0, 1);
+  if (av > 1.7) {
+    const n = vnoise(u * 0.8 + 40, av * 0.8 + 40, e.seed & 255);
+    const fold = 0.5 + 0.5 * Math.sin(av * 1.15 - u * 0.5 + 0.8);
+    const k = 0.84 + 0.34 * face * (0.4 + 0.6 * far) + 0.2 * (fold - 0.5) + 0.22 * (n - 0.5) + 0.24 * far * far;
+    out.r = out.r * k + 12 * far;
+    out.g = out.g * k + 10 * far;
+    out.b = out.b * k + 18 * far;
+  } else {
+    const k = 1.06 + 0.3 * face * (av / 1.7) + 0.22 * Math.exp(-sq((v + 0.5 * face) / 0.6));
+    out.r *= k;
+    out.g *= k;
+    out.b *= k * 1.03;
+  }
+  return true;
+}
 /* ---------- END dragons */
 
 const ANIMAL_BY_ID = Object.fromEntries(ANIMALS.map((a) => [a.id, a]));
@@ -4996,6 +5119,13 @@ function scaleFor(e) {
   return R.u * settings.size * (e.A.scale || 1) * depth * (e.bokeh ? (e.back ? 0.62 : 1.7) : 1);
 }
 
+// the kind that is least present on screen, so that they are never all the same
+function dealVariant(A) {
+  const n = A.variants.map(() => Math.random() * 0.9);
+  for (const o of entities) if (o.A === A && !o.leaving) n[A.variants.indexOf(o.pal)]++;
+  return A.variants[n.indexOf(Math.min(...n))];
+}
+
 function makeEntity(A, opts = {}) {
   const tune = settings.tune[A.id];
   const dirRad = ((tune.direction - 90) * Math.PI) / 180;
@@ -5005,7 +5135,7 @@ function makeEntity(A, opts = {}) {
     y: opts.y ?? rand(0, R.H),
     z: opts.z ?? (A.zRange ? rand(A.zRange[0], A.zRange[1]) : Math.pow(Math.random(), 0.85)),
     seed: (seedCounter++ * 2654435761) >>> 16,
-    pal: pick(A.variants),
+    pal: dealVariant(A),
     phase: rand(0, TAU),
     rateMul: rand(0.85, 1.15),
     speedMul: rand(0.75, 1.25),
@@ -6693,31 +6823,6 @@ const PETAL_SETS = [
   [[80, 210, 255], [200, 246, 255], [255, 244, 190]],
 ];
 
-// a lily pad with radiating veins; floats on black water
-function lilyPad(x, y, r, notch, seed, tone) {
-  for (let j = Math.floor(y - r - 2); j <= y + r + 2; j++) {
-    for (let i = Math.floor(x - r - 2); i <= x + r + 2; i++) {
-      const dx = i + 0.5 - x;
-      const dy = j + 0.5 - y;
-      const ang = Math.atan2(dy, dx);
-      const e = 1 + 0.035 * Math.sin(ang * 5 + seed) + 0.02 * Math.sin(ang * 11 + seed);
-      const d = hypot2(dx, dy) / (r * e);
-      const no = Math.abs(angleDiff(ang, notch));
-      if (d > 1 || (d > 0.12 && no < 0.24 - 0.06 * d)) continue;
-      const lit = clamp(0.5 - (dx + dy) / (r * 2.6), 0, 1);
-      const vein = Math.abs((((ang - notch) * 2.55 + 40) % 1) - 0.5) < 0.05 / Math.max(0.2, d) && d > 0.1;
-      const n = vnoise((i / R.u) * 0.5, (j / R.u) * 0.5, seed);
-      mixInto(SEG_C, PADS[0], PADS[1], lit * 0.75 + n * 0.3);
-      if (vein) mixInto(SEG_C, SEG_C, PADS[2], 0.38);
-      if (d > 1 - 1.1 / r) mixInto(SEG_C, SEG_C, PADS[2], 0.4 + 0.5 * lit);
-      SEG_C[0] *= tone;
-      SEG_C[1] *= tone;
-      SEG_C[2] *= tone;
-      lay(i, j, SEG_C, 1);
-    }
-  }
-}
-const PADS = [[8, 58, 40], [30, 132, 72], [120, 226, 130]];
 
 // a lotus from above: three whorls of pointed petals
 function lotus(x, y, r, ang, set) {
@@ -6735,18 +6840,6 @@ function lotus(x, y, r, ang, set) {
   disc(x, y, r * 0.2, r * 0.2, set[2], 1, WHITE);
 }
 
-function scatterPads(st, n, r0, r1) {
-  st.pads = [];
-  for (let q = 0; q < n * 12 && st.pads.length < n; q++) {
-    const r = rand(r0, r1) * R.u;
-    // clusters hug the edges and leave open water in the middle
-    const x = rand(0, st.cols);
-    const y = rand(0, st.rows);
-    const mid = 1 - Math.max(Math.abs(x / st.cols - 0.5), Math.abs(y / st.rows - 0.5)) * 2;
-    if (Math.random() < mid * 1.5 || st.pads.some((o) => Math.hypot(o.x - x, o.y - y) < (o.r + r) * 1.04)) continue;
-    st.pads.push({ x, y, r, notch: rand(0, TAU), seed: (Math.random() * 1e6) | 0, tone: rand(0.7, 1.05) });
-  }
-}
 
 // coral, painted once
 const REEF = [
@@ -6823,29 +6916,6 @@ function weeds(st, n, h0, h1, c0, c1, where) {
   }
   return { w: w.sort((a, b) => a.k - b.k), c0, c1 };
 }
-const WEED_A = [0, 0, 0];
-const WEED_B = [0, 0, 0];
-function drawWeeds(W, t, a, leafy) {
-  for (const b of W.w) {
-    const n = Math.max(4, Math.round(b.h / (4 * R.u)));
-    let px = b.x;
-    let py = b.y;
-    for (let k = 1; k <= n; k++) {
-      const p = k / n;
-      const nx = b.x + (Math.sin(t * 0.7 + b.ph + p * 3.1) * 2.6 * p + Math.sin(t * 0.31 + b.ph) * 2 * p * p) * R.u;
-      const ny = b.y - b.h * p;
-      mixInto(WEED_A, W.c0, W.c1, (p - 1 / n) * b.k);
-      mixInto(WEED_B, W.c0, W.c1, p * b.k);
-      seg(px, py, nx, ny, b.w, b.w * (p > 0.85 ? 0.4 : 1), WEED_A, WEED_B, a);
-      if (leafy && k < n) {
-        const s = k & 1 ? 1 : -1;
-        seg(nx, ny, nx + s * 2.4 * R.u, ny - 1.7 * R.u + Math.sin(t + k + b.ph) * 0.5 * R.u, 0.8 * R.u, 0.3, WEED_B, WEED_B, a);
-      }
-      px = nx;
-      py = ny;
-    }
-  }
-}
 
 /* ---------- sunlight under water ----------
    One source above the surface. For every cell we keep, once, the direction it is
@@ -6858,7 +6928,7 @@ let MASK = null;
 let SOLID = 0; // how near what is being baked stands: 0 water .. 200 right in front
 const RAYS = 1024;
 
-function sunInit(st, x, y, reach, wide, seed) {
+function sunInit(st, x, y, reach, wide, seed, full = false) {
   const W = st.cols;
   const H = st.rows;
   const n = W * H;
@@ -6866,13 +6936,13 @@ function sunInit(st, x, y, reach, wide, seed) {
   st.sunF = new Float32Array(n);
   st.sunT = new Float32Array(RAYS);
   st.mask = new Uint8Array(n);
-  st.sun = { x, y, seed };
+  st.sun = { x, y, seed, full };
   for (let j = 0, q = 0; j < H; j++) {
     for (let i = 0; i < W; i++, q++) {
       const dx = i + 0.5 - x;
-      const dy = Math.max(0.01, j + 0.5 - y);
+      const dy = full ? j + 0.5 - y : Math.max(0.01, j + 0.5 - y);
       const a = Math.atan2(dx, dy);
-      st.sunA[q] = clamp((a / Math.PI + 0.5) * (RAYS - 1), 0, RAYS - 1);
+      st.sunA[q] = clamp((a / (full ? TAU : Math.PI) + 0.5) * (RAYS - 1), 0, RAYS - 1);
       st.sunF[q] = Math.exp(-Math.pow(hypot2(dx, dy) / reach, 1.5)) * Math.exp(-sq(a / wide));
     }
   }
@@ -6883,7 +6953,7 @@ function sunTick(st, t) {
   LIT = st;
   const s = st.sun.seed;
   for (let q = 0; q < RAYS; q++) {
-    const a = (q / RAYS - 0.5) * Math.PI;
+    const a = (q / RAYS - 0.5) * (st.sun.full ? TAU : Math.PI);
     st.sunT[q] = smooth(0.38, 0.76, 0.58 * vnoise(a * 8 + 40 + t * 0.045, t * 0.05, s) + 0.42 * vnoise(a * 23 + 60 - t * 0.07, t * 0.08 + 9, s + 1));
   }
 }
@@ -7045,26 +7115,129 @@ function litWeeds(st, W, t, a, hi, gain = 1) {
   }
 }
 
+/* ---------- more scene tools ---------- */
+
+// outline of a wing or petal around its hinge: a radius for every degree
+function polar(pts) {
+  const T = new Float32Array(182);
+  for (let d = 0; d < 182; d++) {
+    let k = 0;
+    while (k < pts.length - 2 && d > pts[k + 1][0]) k++;
+    const [a0, r0] = pts[k];
+    const [a1, r1] = pts[k + 1];
+    if (d < pts[0][0] || d > pts[pts.length - 1][0]) continue;
+    const p = clamp((d - a0) / (a1 - a0 || 1), 0, 1);
+    T[d] = lerp(r0, r1, p * 0.45 + (p * p * (3 - 2 * p)) * 0.55);
+  }
+  return T;
+}
+const polarAt = (T, deg) => {
+  const i = deg | 0;
+  return i < 0 || i > 180 ? 0 : T[i] + (T[i + 1] - T[i]) * (deg - i);
+};
+
+// cells of stones or scales: distance to the nearest centre, to the next, and whose it is
+const WORLEY = { a: 0, b: 0, id: 0, x: 0, y: 0 };
+function worley(x, y, seed) {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  WORLEY.a = WORLEY.b = 9;
+  for (let n = -1; n < 2; n++) for (let m = -1; m < 2; m++) {
+    const h = hash2(xi + m, yi + n, seed);
+    const dx = xi + m + 0.15 + 0.7 * h - x;
+    const dy = yi + n + 0.15 + 0.7 * hash2(xi + m, yi + n, seed + 1) - y;
+    const d = Math.sqrt(dx * dx + dy * dy);
+    if (d < WORLEY.a) {
+      WORLEY.b = WORLEY.a;
+      WORLEY.a = d;
+      WORLEY.id = h;
+      WORLEY.x = dx;
+      WORLEY.y = dy;
+    } else if (d < WORLEY.b) WORLEY.b = d;
+  }
+  return WORLEY;
+}
+
+// a second still picture that lies over the animals (leaves they pass under, a
+// branch across the view); only what was drawn on it shows
+function bakeTop(st, draw) {
+  st.top = { cols: st.cols, rows: st.rows };
+  bake(st.top, draw);
+}
+function drawTop(st) {
+  const T = st.top;
+  drawBase(T);
+  if (SC.fade < 1) return;
+  const px = T.px;
+  const n = Math.min(px.length, R.occ.length);
+  for (let k = 0; k < n; k++) if (px[k]) R.occ[k] = 32000;
+}
+
+// light falling through leaves: soft moving patches, kept on a coarse grid
+const DAP = 4;
+function dappleTick(st, t, size, lo, hi, seed) {
+  const w = (st.dw = Math.ceil(st.cols / DAP) + 2);
+  const h = Math.ceil(st.rows / DAP) + 2;
+  if (!st.dap || st.dap.length !== w * h) st.dap = new Float32Array(w * h);
+  const f = DAP / R.u / size;
+  for (let j = 0, q = 0; j < h; j++) for (let i = 0; i < w; i++, q++) {
+    const n = 0.64 * vnoise(i * f + 0.35 * Math.sin(t * 0.21) + 20, j * f + t * 0.03 + 20, seed) + 0.36 * vnoise(i * f * 2.7 + 20 + 0.3 * Math.sin(t * 0.37), j * f * 2.7 + 20 - t * 0.05, seed + 1);
+    st.dap[q] = smooth(lo, hi, n);
+  }
+}
+function dappleAt(st, i, j) {
+  if (!st.dap || i < 0 || j < 0 || i >= st.cols || j >= st.rows) return 0;
+  const x = i / DAP;
+  const y = j / DAP;
+  const a = x | 0;
+  const b = y | 0;
+  const fx = x - a;
+  const fy = y - b;
+  const q = b * st.dw + a;
+  const D = st.dap;
+  return (D[q] * (1 - fx) + D[q + 1] * fx) * (1 - fy) + (D[q + st.dw] * (1 - fx) + D[q + st.dw + 1] * fx) * fy;
+}
+
+// haze: the colour of a far hill, warmed by the sun and lost in the distance
+const HAZE = [0, 0, 0];
+function haze(st, i, j, c, sun, k, reach) {
+  const d = hypot2(i - st.sun.x, (j - st.sun.y) * 1.2) / reach;
+  return mixInto(HAZE, c, sun, k * Math.exp(-d * d));
+}
+
+// still water: whatever is above `hy` upside down, darker and drawn out
+function mirror(hy, f, stretch, wob, r, g, b) {
+  for (let j = hy; j < LH; j++) {
+    const d = (j - hy) / (LH - hy);
+    const sj = Math.max(0, Math.floor(hy - 1 - (j - hy) * stretch));
+    const w = Math.sin(j * 0.9) * (0.3 + wob * d) * R.u;
+    const k = f * (1 - 0.6 * d);
+    for (let i = 0; i < LW; i++) {
+      const o = (sj * LW + clamp(Math.floor(i + w), 0, LW - 1)) * 3;
+      lay(i, j, [LAYER[o] * k + r, LAYER[o + 1] * k + g, LAYER[o + 2] * k + b], 1);
+    }
+  }
+}
+
+// light broken up on water: a road under the sun, faint lines elsewhere
+function waterGlints(st, t, hy, x0, w0, w1, c, hi, dim, seed) {
+  const W = st.cols;
+  for (let j = hy + 1; j < st.rows; j++) {
+    const d = (j - hy) / (st.rows - hy);
+    const w = lerp(w0, w1, d);
+    for (let i = 0; i < W; i++) {
+      const x = (i - x0) / w;
+      const path = Math.exp(-x * x);
+      const n = vnoise((i / R.u) * (0.05 + 0.03 / (d + 0.15)) + 9, (j / R.u) * 0.8 - t * 0.45 + 40, seed);
+      const a = smooth(0.72 - 0.34 * path, 0.95 - 0.2 * path, n) * (0.14 + 0.8 * path);
+      if (a > 0.02) paint(i, j, path > 0.3 ? (n > 0.76 ? hi : c) : dim, a);
+    }
+  }
+}
+
 /* ---------- pieces used by a few scenes ---------- */
-const GARDEN_ROOT = [6, 36, 32];
-const GARDEN_STEM0 = [10, 60, 48];
-const GARDEN_STEM1 = [96, 200, 120];
-const POND_MOON = [190, 226, 255];
 const POND_RING = [110, 180, 220];
-const SAKURA = [255, 150, 186];
-const SAKURA_HI = [255, 214, 228];
-const DEEP_BLUE = [50, 110, 255];
-const DEEP_HI = [150, 200, 255];
-const DEEP_DARK = [14, 10, 36];
-const LAKE = [40, 150, 150];
-const LAKE_HI = [214, 255, 232];
-const REED_ROOT = [6, 34, 34];
-const CATTAIL_LO = [96, 48, 26];
-const CATTAIL_HI = [212, 134, 70];
 const RAIN_RING = [130, 214, 220];
-const DAWN_MIST = [255, 150, 160];
-const SUN_PATH = [255, 120, 84];
-const SEA_GLINT = [120, 84, 170];
 const REEF_BLUE = [40, 160, 230];
 const REEF_HI = [190, 240, 255];
 const OCEAN_BLUE = [36, 130, 230];
@@ -7118,6 +7291,15 @@ function fortress(st, cx, by, k, W) {
     SEG_C[2] *= tone;
     lay(i, j, SEG_C, 1);
   };
+  // lit haze hanging in front of whatever has been built so far
+  const redAir = (x, y, r, a) => {
+    for (let j = 0; j < LH; j++) for (let i = 0; i < W; i++) {
+      const d = 1 - sq((i - X(x)) / (r * k)) - sq((j - Y(y)) / (r * 0.52 * k));
+      if (d <= 0) continue;
+      const n = 0.45 + 0.8 * vnoise((i / k) * 0.045 + 60, (j / k) * 0.12 + 60, 443);
+      lay(i, j, GORE_AIR, Math.min(0.5, a * d * d * n));
+    }
+  };
   // a needle of a roof: concave, barbed with crockets, a long finial
   const needle = (x, w, y, h, tone = 1, barbs = true) => {
     const side = x > moonX ? -1 : 1;
@@ -7128,7 +7310,7 @@ function fortress(st, cx, by, k, W) {
       for (let i = Math.floor(X(x) - hw); i <= X(x) + hw; i++) {
         const d = (i + 0.5 - X(x)) / hw;
         rock(i, Y(y) - j, 0.34 + 0.3 * d * side, tone);
-        if (d * side > 0.66 && hw > 1) lay(i, Y(y) - j, GORE_RIM, 0.55 * tone);
+        if (d * side > 0.74 && hw > 1.4) lay(i, Y(y) - j, GORE_RIM, 0.4 * tone);
       }
     }
     if (barbs) for (let q = 1; q < h / 3.2; q++) {
@@ -7168,8 +7350,8 @@ function fortress(st, cx, by, k, W) {
           lay(i, j, GORE_STONE[0], 1);
           continue;
         }
-        rock(i, j, 0.36 + 0.26 * d * side + (ledge === 1 ? 0.16 : 0) - (rib ? 0.22 : 0), tone);
-        if (d * side > 1 - 1.4 / r) lay(i, j, GORE_RIM, 0.62 * tone);
+        rock(i, j, 0.36 + 0.26 * d * side + (ledge === 1 ? 0.16 : 0) - (rib ? 0.12 : 0), tone * (0.5 + 0.5 * smooth(y0 - 4, y0 + 26, y)));
+        if (d * side > 1 - 1.2 / r) lay(i, j, GORE_RIM, 0.62 * tone * smooth(4, 60, y));
       }
     }
     // teeth, spikes and gargoyles along every gallery
@@ -7208,6 +7390,7 @@ function fortress(st, cx, by, k, W) {
   // far outworks, half lost in the red air
   tower(72, 6, 14, 46, 20, 0.72, { win: [[0, 38, 1.2, 3]] });
   tower(17, 4.6, 10, 40, 17, 0.72);
+  redAir(34, 24, 62, 0.5);
   // the cliff and what clings to it
   crag([[8, -4], [15, 9], [22, 21], [28, 29], [40, 33], [60, 33], [68, 25], [80, 19], [110, 8]], 0.95, 421);
   tower(64, 8, 24, 58, 22, 0.94, { levels: [42], win: [[0, 48, 1.5, 4], [0, 33, 1.4, 3.4]] });
@@ -7226,6 +7409,7 @@ function fortress(st, cx, by, k, W) {
     }
   }
 
+  redAir(46, 14, 58, 0.42);
   // the lone tower on the left, and the broken arch reaching for it
   crag([[-66, -6], [-58, 5], [-50, 14], [-38, 13], [-31, 4], [-27, -6]], 0.8, 431);
   tower(-45, 11, 9, 61, 27, 0.98, { levels: [38, 50], arms: 1.2, win: [[-2, 53, 1.5, 4.2], [2, 53, 1.5, 4.2], [0, 41, 1.8, 5], [0, 26, 1.7, 5]] });
@@ -7250,6 +7434,7 @@ function fortress(st, cx, by, k, W) {
     if (q % 25 === 12) seg(X(ax + c * 10.6), Y(ay + s * 10.6), X(ax + c * 8.7), Y(ay + s * 8.7), 0.9, 0.4, GORE_STONE[0], GORE_STONE[1], 1);
   }
 
+  redAir(-24, 12, 66, 0.5);
   // the aqueduct in front: tall arches under a crooked, spiked parapet
   const deck = (x) => 21 - 0.12 * (x + 80) + 0.0005 * sq(x + 80);
   for (let i = 0; i < Math.min(W, X(26)); i++) {
@@ -7261,11 +7446,11 @@ function fortress(st, cx, by, k, W) {
     for (let j = Math.floor(Y(d)); j < LH; j++) {
       const y = (by - j) / k;
       if (y < open) continue;
-      rock(i, j, 0.17 + (Math.abs(Math.abs(c) - 4.6) < 0.4 ? 0.2 : 0) + (d - y < 1.4 ? 0.12 : 0), 0.86);
-      if (Math.abs(y - open) < 0.6 || (y < open + 2 && Math.abs(Math.abs(c) - 3.7) < 0.25)) lay(i, j, GORE_RIM, 0.42);
+      rock(i, j, 0.17 + (Math.abs(Math.abs(c) - 4.6) < 0.4 ? 0.2 : 0) + (d - y < 1.4 ? 0.12 : 0), 0.34);
+      if (Math.abs(y - open) < 0.6 || (y < open + 2 && Math.abs(Math.abs(c) - 3.7) < 0.25)) lay(i, j, GORE_RIM, 0.2);
     }
-    lay(i, Y(d), GORE_RIM, 0.6);
-    if (Math.abs(Math.abs(c) - 3.6) < 0.7 / k && open > 0) for (let j = Math.floor(Y(d - 7)); j < LH; j++) lay(i, j, GORE_RIM, 0.3);
+    lay(i, Y(d), GORE_RIM, 0.5);
+    if (Math.abs(Math.abs(c) - 3.6) < 0.7 / k && open > 0) for (let j = Math.floor(Y(d - 7)); j < LH; j++) lay(i, j, GORE_RIM, 0.1);
   }
   for (let x = -96; x < 16; x += 2.3) {
     const h = 2 + 2.4 * hash2(Math.round(x * 10), 1, 441);
@@ -7275,44 +7460,14 @@ function fortress(st, cx, by, k, W) {
   }
   for (let x = -73.75; x < 6; x += 23) needle(x, 1.5, deck(x), 13, 0.9);
 }
-const ICE_LIGHT = [96, 214, 224];
 const KRILL = [236, 120, 110];
 const KRILL_HI = [255, 186, 160];
 const SUN_MIST = [255, 170, 120];
 const LAGOON_B = [50, 190, 226];
 const LAGOON_HI = [220, 255, 246];
-const WOOD_MIST = [90, 190, 170];
 const FERN_LO = [8, 44, 34];
 const FERN_HI = [96, 206, 120];
 
-function nightFlower(f, x, y, t) {
-  const [c, hi, heart] = f.set;
-  const r = f.r;
-  const g = 0.5 + 0.5 * Math.sin(t * 0.8 + f.ph);
-  halo(x, y, r * 2.6, c, 0.16 + 0.08 * g);
-  if (f.kind === 0) return bloom(x, y, r, 6, f.ph, c, hi, heart, 1);
-  if (f.kind === 1) {
-    // a tulip: three petals held together
-    for (let q = -1; q <= 1; q += 2) seg(x + q * r * 0.3, y + r * 0.5, x + q * r * 0.52, y - r * 0.7, r * 0.42, r * 0.2, c, hi, 1);
-    seg(x, y + r * 0.5, x, y - r * 0.8, r * 0.46, r * 0.22, c, mixInto(BL_A, c, hi, 0.55), 1);
-    return;
-  }
-  if (f.kind === 2) {
-    // a lavender spike
-    for (let q = 0; q < 7; q++) {
-      const p = q / 7;
-      const w = r * 0.62 * (1 - p * 0.75);
-      for (let s = -1; s <= 1; s += 2) disc(x + s * w * 0.75, y + (1 - p * 2.6) * r, w * 0.62, w * 0.5, mixInto(BL_A, c, hi, p), 1);
-    }
-    return;
-  }
-  // a dandelion clock: a ball of tiny stars
-  for (let q = 0; q < 26; q++) {
-    const a = q * 2.4;
-    const d = r * 1.1 * Math.sqrt((q + 0.5) / 26);
-    paint(x + Math.cos(a) * d, y + Math.sin(a) * d, q > 15 ? WHITE : hi, 0.5 + 0.5 * hash2(q, (t * 2) | 0, 3));
-  }
-}
 
 function mushroom(x, y, r, C) {
   halo(x, y - r * 1.6, r * 3.6, C[1], 0.26);
@@ -7379,16 +7534,6 @@ function driftMist(st, dt, c) {
   }
 }
 
-// sunlight dancing on the sandy floor
-function floorLight(st, t) {
-  for (let i = 0; i < st.cols; i++) {
-    for (let j = Math.max(0, Math.floor(st.floor[i]) + 1); j < st.rows; j++) {
-      const d = (j - st.floor[i]) / R.u;
-      const k = caustics((i / R.u) * 0.15, d * 0.4, t, 97);
-      if (k > 0.05) paint(i, j, LAGOON_HI, k * 0.34 * Math.min(1, d * 0.4));
-    }
-  }
-}
 
 /* ---------- the leviathan ----------
    Only a part of it fits: one eye, the lids and folds around it, the line of its
@@ -7845,14 +7990,19 @@ function makeForest(st) {
   st.ry = H * rand(0.6, 0.72);
   st.rp = rand(0, TAU);
   const rw = 5.2 * u;
+  const k = (st.k = H / 100);
+  const kx = Math.min(k, W / 150);
+  const ring = (st.ring = { x: W * 0.5 - 44 * kx, y: 26 * k, r: 13.5 * k, stones: [] });
+  st.moonAt = W * 0.5 + 34 * kx;
   const area = (W * H) / (u * u);
   for (let q = 0; q < area / 6 && st.trees.length < area / 22; q++) {
     const r = rand(2.2, 5.6) * u;
     const x = rand(-2, W + 2);
     const y = rand(-2, H + 2);
     if (Math.abs(y - riverAt(st, x)) < rw + r * 0.55) continue;
+    if (Math.hypot(x - ring.x, y - ring.y) < ring.r + r * 0.8) continue;
     if (st.trees.some((o) => Math.hypot(o.x - x, o.y - y) < (o.r + r) * 0.72)) continue;
-    st.trees.push({ x, y, r, pine: vnoise((x / u) * 0.03, (y / u) * 0.03, 9) + rand(-0.2, 0.2) > 0.42, tone: rand(0.3, 0.62), seed: (Math.random() * 1e6) | 0, at: -1, spread: false, cells: null });
+    st.trees.push({ x, y, r, pine: vnoise((x / u) * 0.03, (y / u) * 0.03, 9) + rand(-0.2, 0.2) > 0.42, tone: rand(0.34, 0.6) * (0.55 + 1.25 * smooth(0.32, 0.72, vnoise((x / u) * 0.028 + 7, (y / u) * 0.028 + 7, 981))), seed: (Math.random() * 1e6) | 0, at: -1, spread: false, cells: null });
   }
   // the bigger crowns sit on top
   st.trees.sort((a, b) => a.r - b.r);
@@ -7864,11 +8014,34 @@ function makeForest(st) {
       for (let j = 0; j < H; j++) {
         const n = vnoise((i / u) * 0.3, (j / u) * 0.3, 5);
         const d = Math.abs(j + 0.5 - m) / (rw * (0.9 + 0.3 * vnoise((i / u) * 0.12, j < m ? 1 : 8, 6)));
-        if (d < 1) lay(i, j, mixInto(SEG_C, [7, 30, 58], [3, 13, 28], d), 1);
+        if (d < 1) lay(i, j, mixInto(SEG_C, [16, 54, 84], [4, 18, 34], d), 1);
         else if (d < 1.16) lay(i, j, [26, 42, 48], 0.8);
         else lay(i, j, mixInto(SEG_C, [1, 5, 7], [5, 18, 17], n), 1);
       }
     }
+    // a clearing: turf worn bare in the middle, a ring of standing stones
+    for (let j = Math.floor(ring.y - ring.r * 1.2); j < ring.y + ring.r * 1.2; j++) for (let i = Math.floor(ring.x - ring.r * 1.2); i < ring.x + ring.r * 1.2; i++) {
+      const d = hypot2(i + 0.5 - ring.x, j + 0.5 - ring.y) / ring.r;
+      if (d > 1.15) continue;
+      const n = vnoise(i / u * 0.5, j / u * 0.5, 983);
+      lay(i, j, mixInto(SEG_C, [16, 44, 40], [44, 72, 70], clamp(n * 0.9 + (Math.abs(d - 0.42) < 0.05 ? 0.4 : 0), 0, 1)), 1 - smooth(0.9, 1.15, d));
+    }
+    for (let q = 0; q < 11; q++) {
+      const a = (q / 11) * TAU + 0.2;
+      const x = ring.x + Math.cos(a) * ring.r * 0.74;
+      const y = ring.y + Math.sin(a) * ring.r * 0.74;
+      const s = (q % 4 === 1 ? 1.25 : 1.75) * k;
+      seg(x, y, x + 3.6 * k, y + 4.6 * k, s * 0.9, s * 0.5, [2, 8, 12], [4, 12, 14], 0.8);
+      for (let j = Math.floor(y - s); j <= y + s; j++) for (let i = Math.floor(x - s); i <= x + s; i++) {
+        const dx = (i + 0.5 - x) * Math.cos(a) + (j + 0.5 - y) * Math.sin(a);
+        const dy = -(i + 0.5 - x) * Math.sin(a) + (j + 0.5 - y) * Math.cos(a);
+        if (Math.abs(dx) > s * 0.55 || Math.abs(dy) > s * 0.95) continue;
+        lay(i, j, mixInto(SEG_C, [44, 60, 76], [186, 206, 214], clamp(0.5 - (i + j - x - y) / (s * 2.4), 0, 1)), 1);
+      }
+      ring.stones.push({ x, y, a });
+    }
+    disc(ring.x, ring.y, 2.3 * k, 2.3 * k, [40, 54, 70], 1, [170, 196, 206]);
+    disc(ring.x, ring.y, 1.4 * k, 1.4 * k, [8, 24, 40], 1);
     st.trees.forEach((tr, q) => paintCrown(st, tr, q));
   });
   // keep only the cells of each crown that no other tree covers
@@ -7927,7 +8100,8 @@ function drawRiver(st, t) {
       if (j < 0 || j >= st.rows || st.own[j * st.cols + i] >= 0) continue;
       const d = (j - m) / H;
       const n = vnoise((i / R.u) * 0.16 - t * 0.7, d * 4 + 9, 31);
-      const a = smooth(0.62, 0.86, n) * (1 - d * d) * 0.5;
+      const glow = Math.exp(-sq((i - st.moonAt) / (26 * st.k)));
+      const a = smooth(0.62 - 0.26 * glow, 0.86 - 0.12 * glow, n) * (1 - d * d) * (0.45 + 0.5 * glow);
       if (a > 0.02) paint(i, j, RIVER_HI, a);
     }
   }
@@ -8104,230 +8278,1099 @@ function tableCoral(x, y, r, C) {
   }
 }
 
+const MEADOW_GOLD = [255, 206, 118];
+const MEADOW_HI = [255, 244, 206];
+const MEADOW_STEM0 = [10, 12, 22];
+const MEADOW_STEM1 = [58, 92, 54];
+const MEADOW_INK = [7, 4, 14];
+const POPPY_HEART = [40, 8, 34];
+// petal, petal with the light behind it, heart
+const MEADOW_SETS = [
+  [[206, 40, 58], [255, 128, 74], [60, 10, 30]],
+  [[196, 78, 168], [255, 184, 214], [255, 206, 92]],
+  [[104, 74, 206], [214, 178, 255], [255, 214, 120]],
+  [[226, 206, 226], [255, 246, 222], [255, 190, 64]],
+];
+
+// a wild flower seen from the side, against the light. `l` is how much sun it gets
+function wildFlower(kind, x, y, r, set, ph, l, a) {
+  const [c, hi, heart] = set;
+  const g = 0.35 + 0.65 * l;
+  if (kind === 0) {
+    // a poppy: a crumpled cup of silk that glows like a lamp
+    for (let j = Math.floor(y - r * 1.05); j <= y + r * 0.8; j++) for (let i = Math.floor(x - r * 1.15); i <= x + r * 1.15; i++) {
+      const dx = (i + 0.5 - x) / r;
+      const dy = (j + 0.5 - y) / r;
+      const adx = dx < 0 ? -dx : dx;
+      const w = dy > 0.5 ? 0.62 * Math.sqrt(Math.max(0, 1 - sq((dy - 0.35) / 0.45))) : 1.08 * Math.pow(Math.max(0, 1 - sq((dy + 0.25) / 1.15)), 0.4);
+      if (adx > w || dy < -0.72 + 0.16 * Math.cos(dx * 6.5 + ph) + 0.12 * dx * dx) continue;
+      let t = clamp(0.42 - dy * 0.55 + 0.25 * (dx * Math.sign(LIT ? LIT.sun.x - x : 1)), 0, 1) * g;
+      const fold = Math.abs(dx - 0.34 * Math.sin(ph) - dy * 0.22);
+      if (fold < 0.09) t *= 0.45;
+      if (Math.sin(dx * 15 + ph) > 0.55) t *= 0.82;
+      if (dy > 0.28 && adx < 0.42) mixInto(SEG_C, c, POPPY_HEART, 0.75);
+      else mixInto(SEG_C, c, hi, t);
+      PEN(i, j, SEG_C, a);
+    }
+    return;
+  }
+  if (kind === 1) {
+    // a cosmos, turned a little away
+    bloom(x, y, r * 1.05, 8, ph, mixInto(BL_A, MEADOW_INK, c, 0.45 + 0.55 * g), mixInto(BL_B, c, hi, g), heart, a, 0.62);
+    return;
+  }
+  if (kind === 2) {
+    // a lupin: florets in whorls, pale at the tip
+    for (let q = 0; q < 10; q++) {
+      const p = q / 9;
+      const w = r * 0.55 * (1 - p * 0.82);
+      const yy = y + r * (0.9 - p * 3.4);
+      for (let s = -1; s <= 1; s++) disc(x + s * w * 0.95, yy + (s ? r * 0.1 : 0), w * 0.5 + 0.3, r * 0.13 + 0.3, mixInto(BL_A, mixInto(BL_B, MEADOW_INK, c, 0.45 + 0.55 * g), hi, clamp(p * 0.8 + (s ? -0.1 : 0.3), 0, 1) * g), a);
+    }
+    return;
+  }
+  // an allium: a round firework of stars
+  for (let q = 0; q < 46; q++) {
+    const an = q * 2.39996 + ph;
+    const d = r * 1.02 * Math.sqrt((q + 0.5) / 46);
+    PEN(x + Math.cos(an) * d, y + Math.sin(an) * d * 0.95, mixInto(BL_A, c, hi, clamp(0.35 + 0.5 * hash2(q, 3, 9) - Math.sin(an) * 0.4, 0, 1) * g), a);
+  }
+}
+
+// a plume of grass, its beard catching the sun
+function beardedGrass(x, y, h, lean, l, a, c, hi) {
+  blade(x, y, h, lean, 0.5 * R.u, c, c, a, 6);
+  const tx = TIP.x;
+  const ty = TIP.y;
+  const d = lean < 0 ? -1 : 1;
+  for (let q = 0; q < 9; q++) {
+    const p = q / 9;
+    const bx = tx + d * p * p * 4 * R.u;
+    const by = ty - p * 5.5 * R.u + p * p * 3 * R.u;
+    const n = (1.9 * Math.sin(Math.PI * (0.2 + 0.75 * p)) + 0.4) * R.u;
+    seg(bx - n * 0.35, by + n * 0.5, bx + d * n * 0.6, by - n * 0.7, 0.45, 0.4, mixInto(BL_A, c, hi, l), hi, a * (0.45 + 0.55 * l));
+  }
+}
+
+const POND_LIGHT = [196, 240, 206];
+const POND_NET = [150, 226, 214];
+const POND_SHADOW = [1, 6, 12];
+const MAPLES = [
+  [[120, 12, 24], [255, 82, 44]],
+  [[140, 34, 14], [255, 146, 50]],
+  [[96, 8, 34], [232, 44, 58]],
+];
+
+// a Japanese maple leaf: seven pointed fingers
+const MAPLE_TIPS = [0, 0.62, -0.62, 1.24, -1.24, 1.98, -1.98];
+const MAPLE_LEN = [1, 0.92, 0.92, 0.74, 0.74, 0.42, 0.42];
+function mapleLeaf(x, y, r, ang, C, l, a) {
+  for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) {
+    const dx = i + 0.5 - x;
+    const dy = j + 0.5 - y;
+    const d = hypot2(dx, dy) / r;
+    if (d > 1) continue;
+    const an = angleDiff(Math.atan2(dy, dx), ang);
+    let on = d < 0.24;
+    let rib = false;
+    for (let q = 0; q < 7 && !on; q++) {
+      const o = Math.abs(angleDiff(an, MAPLE_TIPS[q]));
+      const s = d / MAPLE_LEN[q];
+      if (s < 1 && o * d < 0.17 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.2 + s * 0.8)), 0.8)) {
+        on = true;
+        rib = o * d * r < 0.5 && s < 0.8;
+      }
+    }
+    if (on) PEN(i, j, mixInto(SEG_C, C[0], C[1], clamp(l * (rib ? 1.25 : 0.8) + 0.3 * (hash2(i, j, 5) - 0.5) - (dx + dy) / r * 0.12, 0, 1)), a);
+  }
+}
+
+// a lily pad lit from above: raised rim, radiating veins, a wet shine
+function pondPad(x, y, r, notch, seed, C, l) {
+  for (let j = Math.floor(y - r - 1); j <= y + r + 1; j++) for (let i = Math.floor(x - r - 1); i <= x + r + 1; i++) {
+    const dx = i + 0.5 - x;
+    const dy = j + 0.5 - y;
+    const an = Math.atan2(dy, dx);
+    const d = hypot2(dx, dy) / (r * (1 + 0.03 * Math.sin(an * 4 + seed) + 0.018 * Math.sin(an * 9 + seed)));
+    const no = Math.abs(angleDiff(an, notch));
+    if (d > 1 || (d > 0.08 && no < 0.3 * (1 - d * 0.35))) continue;
+    const q = (((an - notch) / TAU) * 17 + 40) % 1;
+    const vein = Math.abs(q - 0.5) < 0.5 / (d * r + 0.6) * 0.62 && d > 0.12;
+    const n = vnoise((i / R.u) * 0.33 + 20, (j / R.u) * 0.33 + 20, seed & 255);
+    let t = 0.34 - (dx + dy * 1.2) / (r * 3.4) + 0.42 * (n - 0.5) + 0.12 * Math.sin((q - 0.25) * TAU);
+    if (vein) t += 0.2;
+    if (d > 1 - 1.3 / r) t += dx + dy < 0 ? 0.45 : -0.2;
+    mixInto(SEG_C, C[0], C[1], clamp(t * l, 0, 1));
+    if (n > 0.76 && d < 0.8) mixInto(SEG_C, SEG_C, C[2], (n - 0.76) * 2.6 * l);
+    lay(i, j, SEG_C, 1);
+  }
+}
+const PAD_TONES = [
+  [[6, 34, 30], [86, 168, 82], [220, 244, 190]],
+  [[8, 40, 40], [58, 146, 104], [200, 246, 214]],
+  [[40, 26, 26], [150, 112, 62], [240, 214, 160]],
+];
+
+// a water lily: pointed petals in four rows, light gathering in the cup
+function waterLily(x, y, r, ang, C) {
+  for (let k = 0; k < 4; k++) {
+    const rr = r * (1 - k * 0.2);
+    const n = 9 - k;
+    for (let q = 0; q < n; q++) {
+      const a = ang + ((q + (k & 1) * 0.5) / n) * TAU;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const s = clamp(0.6 - (ca + sa) * 0.3, 0.25, 1); // the side toward the light
+      const m = mix(C[0], C[1], clamp(0.12 + k * 0.24 + s * 0.25, 0, 1));
+      seg(x + ca * rr * 0.15, y + sa * rr * 0.15, x + ca * rr * 0.6, y + sa * rr * 0.6, rr * 0.1, rr * 0.2, mix(C[0], POND_SHADOW, 0.35), m, 1);
+      seg(x + ca * rr * 0.6, y + sa * rr * 0.6, x + ca * rr, y + sa * rr, rr * 0.2, 0.3, m, mix(m, C[1], s), 1);
+    }
+  }
+  disc(x, y, r * 0.2, r * 0.2, C[2], 1, WHITE);
+}
+
+const ABYSS_VIOLET = [104, 90, 236];
+const ABYSS_HI = [196, 214, 255];
+const ABYSS_ROCK = [[4, 5, 18], [30, 26, 84], [120, 110, 226]];
+const ABYSS_INK = [2, 2, 10];
+
+// a sea pen: a glowing quill planted in the sand, swaying
+function seaPen(p, t) {
+  const k = p.s;
+  const n = 15;
+  let px = p.x;
+  let py = p.y;
+  const pulse = 0.5 + 0.5 * Math.sin(t * 0.8 + p.ph);
+  for (let q = 1; q <= n; q++) {
+    const s = q / n;
+    const x = p.x + Math.sin(t * 0.5 + p.ph + s * 1.6) * 2.6 * k * s * s;
+    const y = p.y - s * p.h * k;
+    // a wave of light climbs it
+    const g = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.cos(s * 5 - t * 1.5 + p.ph), 3);
+    seg(px, py, x, y, 0.4 * k, 0.4 * k, mixInto(BL_A, ABYSS_INK, p.c, 0.45), mixInto(BL_B, ABYSS_INK, p.c, 0.6), 1);
+    if (q > 2) {
+      const L = 2.5 * k * Math.pow(Math.sin(Math.PI * Math.min(1, (s - 0.12) * 1.06)), 0.7);
+      for (let d = -1; d <= 1; d += 2) {
+        seg(x, y, x + d * L, y - L * 0.95, 0.5 * k, 0.4, mixInto(BL_A, ABYSS_INK, p.c, 0.2 + 0.45 * g), mixInto(BL_B, mixInto(LW_A, ABYSS_INK, p.c, 0.45 + 0.55 * g), WHITE, 0.6 * g * g), 1);
+      }
+    }
+    px = x;
+    py = y;
+  }
+  halo(p.x, p.y - 8 * k, 12 * k, p.c, 0.12 + 0.08 * pulse);
+}
+
+// a tube anemone: a fountain of threads, each with a bright tip
+function tubeAnemone(p, t) {
+  const k = p.s;
+  seg(p.x, p.y + 2 * k, p.x, p.y - 3 * k, 0.9 * k, 0.7 * k, ABYSS_INK, mixInto(BL_A, ABYSS_INK, p.c, 0.35), 1);
+  for (let q = 0; q < 13; q++) {
+    const f = (q - 6) / 6;
+    const w = Math.sin(t * 0.7 + p.ph + q * 0.9) * 1.1;
+    const mx = p.x + (f * 3.4 + w * 0.4) * k;
+    const my = p.y - (7.5 - 2.2 * f * f) * k;
+    const ex = p.x + (f * 7 + w) * k;
+    const ey = p.y - (6.4 - 5.4 * Math.abs(f) + 1.4 * Math.cos(q * 2.4)) * k;
+    seg(p.x, p.y - 3 * k, mx, my, 0.4, 0.4, mixInto(BL_A, ABYSS_INK, p.c, 0.35), mixInto(BL_B, ABYSS_INK, p.c, 0.75), 1);
+    seg(mx, my, ex, ey, 0.4, 0.35, mixInto(BL_A, ABYSS_INK, p.c, 0.75), p.c, 0.9);
+    paint(ex, ey, WHITE, 0.45 + 0.45 * Math.sin(t * 1.3 + q * 1.7 + p.ph));
+  }
+  halo(p.x, p.y - 5 * k, 11 * k, p.c, 0.16 + 0.06 * Math.sin(t * 0.8 + p.ph));
+}
+
+const MARSH_GOLD = [255, 178, 92];
+const MARSH_HI = [255, 236, 190];
+const MARSH_MIST = [104, 196, 184];
+const MARSH_WARM = [255, 190, 130];
+const REED_DARK = [6, 26, 26];
+const REED_GREEN = [70, 140, 92];
+const TAIL_LO = [40, 20, 14];
+const TAIL_HI = [206, 118, 56];
+
+// a cattail or a plain reed; `l` how much of the sunrise comes through it
+function reed(r, x, H, lean, l, a) {
+  blade(x, H + 1, r.h, lean, r.w, REED_DARK, mixInto(LW_A, REED_GREEN, MARSH_GOLD, l), a, 6);
+  if (!r.tail) return;
+  const tx = TIP.x;
+  const ty = TIP.y;
+  const q = lean * 0.06;
+  const u = R.u;
+  seg(tx, ty, tx + q, ty - 6.5 * u, 1.05 * u, 1.05 * u, TAIL_LO, TAIL_LO, a);
+  disc(tx + q, ty - 6.6 * u, 0.9 * u, 1.3 * u, TAIL_LO, a);
+  const s = LIT && LIT.sun.x > tx ? 0.5 : -0.5;
+  seg(tx + s * u, ty - 0.3 * u, tx + q + s * u, ty - 6.2 * u, 0.5 * u, 0.5 * u, mixInto(LW_A, TAIL_LO, TAIL_HI, 0.4 + 0.6 * l), mixInto(LW_A, TAIL_LO, TAIL_HI, 0.4 + 0.6 * l), a);
+  seg(tx + q, ty - 6.5 * u, tx + q * 1.5, ty - 9.5 * u, 0.4, 0.4, REED_GREEN, MARSH_GOLD, a);
+}
+
+const LILY_PINK = [232, 120, 160];
+const JUNGLE_MOON = [150, 226, 206];
+const JUNGLE_HI = [226, 255, 236];
+const JUNGLE_INK = [2, 8, 10];
+
+// a giant Amazonian water lily: a tray as wide as a table, its rim turned up,
+// ribs branching to the edge
+function victoria(x, y, r, notch, seed, l) {
+  for (let j = Math.floor(y - r - 2); j <= y + r + 2; j++) for (let i = Math.floor(x - r - 2); i <= x + r + 2; i++) {
+    const dx = i + 0.5 - x;
+    const dy = j + 0.5 - y;
+    const an = Math.atan2(dy, dx);
+    const d = hypot2(dx, dy) / (r * (1 + 0.012 * Math.sin(an * 7 + seed)));
+    if (d > 1.03) continue;
+    const no = Math.abs(angleDiff(an, notch));
+    if (d > 0.3 && no < 0.035 / d) continue;
+    const s = -(dx * 0.6 + dy * 0.8) / r; // toward the moon
+    const rim = 2.1 * R.u / r;
+    if (d > 1 - rim) {
+      // the rim: rosy outside, catching light on the far side, throwing shade inside
+      const q = (d - (1 - rim)) / rim;
+      const lit = clamp(0.35 + (q > 0.45 ? 0.6 : -0.6) * -s + 0.1, 0, 1);
+      lay(i, j, mixInto(SEG_C, q > 0.45 ? [70, 18, 44] : [10, 40, 32], q > 0.45 ? [236, 122, 134] : [130, 214, 120], lit * l), 1);
+      continue;
+    }
+    const n = vnoise((i / R.u) * 0.22 + 20, (j / R.u) * 0.22 + 20, seed & 255);
+    let t = 0.3 + 0.2 * s + 0.35 * (n - 0.5);
+    // ribs fork twice on their way out
+    const N = d < 0.34 ? 9 : d < 0.66 ? 18 : 36;
+    const q = ((an - notch) / TAU) * N + 60;
+    const off = Math.abs((q % 1) - 0.5) * (TAU / N) * d * r;
+    if (off < 0.62 && d > 0.06) t += 0.26;
+    const ring = Math.abs(((d * r) / (3.4 * R.u)) % 1 - 0.5);
+    if (ring < 0.09 && (N < 36 || (q | 0) & 1)) t += 0.13;
+    if (d > 1 - rim * 1.8 && s < 0) t += -s * 0.1;
+    else if (d > 1 - rim * 1.9) t -= 0.14;
+    mixInto(SEG_C, [5, 32, 26], [112, 206, 96], clamp(t * l, 0, 1));
+    lay(i, j, SEG_C, 1);
+    if (n > 0.8) lum(i, j, JUNGLE_HI, (n - 0.8) * 1.3 * l);
+  }
+}
+
+// one big jungle leaf with cuts and ribs, seen against the light
+function monstera(x, y, len, ang, C, l) {
+  const ca = Math.cos(ang);
+  const sa = Math.sin(ang);
+  for (let j = Math.floor(y - len); j <= y + len; j++) for (let i = Math.floor(x - len); i <= x + len; i++) {
+    const dx = i + 0.5 - x;
+    const dy = j + 0.5 - y;
+    const p = (dx * ca + dy * sa) / len;
+    if (p < 0 || p > 1) continue;
+    const q = (-dx * sa + dy * ca) / len;
+    const aq = Math.abs(q);
+    const w = 0.42 * Math.pow(Math.sin(Math.PI * Math.pow(p, 0.62)), 0.8);
+    if (aq > w) continue;
+    const s = (p * 7.5 - aq * 5.2 + 40) % 1;
+    if (aq > w * 0.42 && s < 0.2) continue; // the slits
+    const rib = aq * len < 0.8 || Math.abs(s - 0.62) < 0.09;
+    const edge = aq > w - 1.2 / len || (aq > w * 0.42 && s < 0.3);
+    lay(i, j, mixInto(SEG_C, C[0], C[1], clamp((rib ? 0.42 : 0.12) + (edge ? 0.5 : 0) + (q < 0 ? 0.16 : 0), 0, 1) * l), 1);
+  }
+}
+
+const SNOW = [236, 240, 252];
+const SNOW_SHADE = [92, 108, 172];
+const PINE_LO = [6, 22, 34];
+const PINE_HI = [48, 112, 104];
+const SUN_RED = [255, 96, 60];
+const SUN_HI = [255, 206, 160];
+const DUSK_BLUE = [96, 110, 190];
+
+// the long flat clouds of old Japanese screens, with rounded ends
+function screenCloud(x, y, w, h, c, edge, a) {
+  for (let q = 0; q < 4; q++) {
+    const ww = w * [1, 0.6, 0.7, 0.36][q];
+    const cx = x + w * [0, -0.46, 0.4, 0.7][q];
+    const cy = y + h * [0, 1.15, -1.15, 2.1][q];
+    for (let j = Math.floor(cy - h); j <= cy + h; j++) for (let i = Math.floor(cx - ww - h); i <= cx + ww + h; i++) {
+      const dx = Math.max(0, Math.abs(i + 0.5 - cx) - ww);
+      const dy = j + 0.5 - cy;
+      const d = hypot2(dx, dy) / h;
+      if (d > 1) continue;
+      const top = dy < 0 && d > 1 - 1.1 / h;
+      lay(i, j, top ? edge : mixInto(SEG_C, c, edge, 0.35 * clamp(-dy / h, 0, 1)), a * (top ? 1 : 0.86 - 0.5 * clamp(dy / h, 0, 1)));
+    }
+  }
+}
+
+// a pad of pine needles under fresh snow
+function snowPine(x, y, r, l) {
+  for (let q = 0; q < 26; q++) {
+    const a = Math.PI + (q / 25) * Math.PI + 0.3 * (hash2(q, x | 0, 3) - 0.5);
+    const len = r * (0.7 + 0.4 * hash2(q, y | 0, 4));
+    seg(x + Math.cos(a) * r * 0.15, y, x + Math.cos(a) * len * 1.15, y + Math.sin(a) * len * 0.62, 0.55, 0.35, PINE_LO, mixInto(BL_A, PINE_LO, PINE_HI, l * (0.4 + 0.6 * hash2(q, 7, 5))), 1);
+  }
+  for (let i = Math.floor(x - r); i <= x + r; i++) {
+    const p = (i + 0.5 - x) / r;
+    const top = y - r * 0.62 * Math.sqrt(Math.max(0, 1 - p * p));
+    const th = r * (0.2 + 0.16 * vnoise(i * 0.35 + 50, y * 0.1, 7)) * Math.sqrt(Math.max(0, 1 - p * p * p * p));
+    for (let j = Math.floor(top - th * 0.6); j <= top + th; j++) lay(i, j, mixInto(SEG_C, SNOW, SNOW_SHADE, clamp((j - top) / th * 0.8 + 0.28 - p * 0.3, 0, 1)), 1);
+  }
+}
+
+const RUNE = [60, 170, 255];
+const RUNE_HI = [206, 246, 255];
+const WOOD_SHADE = [0, 3, 8];
+const MOON_FOG = [104, 150, 196];
+
+const GORE_RAY = [176, 18, 26];
+const GORE_RAY_HI = [255, 84, 56];
+const GORE_AIR = [104, 12, 26];
+
+const FALLS_SUN = [226, 255, 176];
+const FALLS_HI = [255, 255, 226];
+const FALLS_WATER = [150, 226, 230];
+const FALLS_FOAM = [240, 255, 255];
+const FALLS_ROCK = [[4, 18, 20], [26, 70, 58], [150, 190, 110]];
+const FALLS_FAR = [[10, 44, 48], [34, 104, 92], [140, 206, 150]];
+const RAINBOW = [[255, 90, 90], [255, 170, 70], [255, 240, 110], [100, 240, 140], [90, 180, 255], [170, 120, 255]];
+
+// a palm or fern frond arching out of the shade
+function frond(x, y, len, ang, bend, C, l) {
+  let px = x;
+  let py = y;
+  const n = Math.ceil(len / 1.6);
+  for (let q = 1; q <= n; q++) {
+    const p = q / n;
+    const a = ang + bend * p * p;
+    const nx = px + Math.cos(a) * (len / n);
+    const ny = py + Math.sin(a) * (len / n);
+    seg(px, py, nx, ny, 0.6, 0.5, C[0], mixInto(BL_A, C[0], C[1], 0.4 * l), 1);
+    const w = len * 0.3 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + p * 0.88)), 0.8);
+    for (const s of [-1, 1]) {
+      const b = a + s * (1.15 - 0.35 * p);
+      const up = Math.sin(b) < 0 ? 1 : 0.45;
+      seg(nx, ny, nx + Math.cos(b) * w, ny + Math.sin(b) * w + w * 0.18, 0.62, 0.35, mixInto(BL_A, C[0], C[1], 0.25 * up * l), mixInto(BL_B, C[0], C[1], up * l * (0.55 + 0.45 * ((q * 7) % 3) / 2)), 1);
+    }
+    px = nx;
+    py = ny;
+  }
+}
+
+// a lobster-claw: red bracts in a zigzag, edged with gold
+function heliconia(x, y, s, d, l) {
+  seg(x - d * 1.5 * s, y + 17 * s, x, y + 5 * s, 0.5 * s, 0.45 * s, [8, 40, 28], [44, 120, 60], 1);
+  for (let q = 0; q < 6; q++) {
+    const by = y + (5 - q * 2.5) * s;
+    const bx = x + d * q * 0.28 * s;
+    const k = q & 1 ? 1 : -1;
+    const L = (5.6 - q * 0.62) * s;
+    for (let m = 0; m <= 8; m++) {
+      const p = m / 8;
+      const cx = bx + k * L * p;
+      const cy = by - L * 0.42 * p * p - 0.4 * s;
+      const w = 1.15 * s * Math.pow(1 - p, 0.6);
+      seg(cx, cy - w, cx, cy + w * 0.7, 0.55, 0.55, mixInto(BL_A, [255, 88, 40], [255, 214, 90], clamp(p * 1.2 - 0.1, 0, 1) * l), mixInto(BL_B, [120, 10, 34], [230, 36, 50], 0.35 + 0.65 * l), 1);
+    }
+  }
+}
+
+// a hibiscus: five wide ruffled petals and a long golden pistil
+function hibiscus(x, y, r, an, set, l) {
+  for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) {
+    const dx = i + 0.5 - x;
+    const dy = (j + 0.5 - y) / 0.9;
+    const d = hypot2(dx, dy) / r;
+    if (d > 1) continue;
+    const a = Math.atan2(dy, dx) - an;
+    const p = angleDiff(a, (Math.round((a / TAU) * 5) / 5) * TAU);
+    const edge = 0.76 + 0.2 * Math.cos(p * 2.4) + 0.045 * Math.sin(a * 17);
+    if (d > edge) continue;
+    let t = clamp(0.15 + d * 0.75 - dy / r * 0.25, 0, 1) * l;
+    if (Math.abs(p) > 0.56 - 0.06 * d) t *= 0.35;
+    if (Math.abs(Math.sin(p * 9)) < 0.18) t *= 0.75;
+    if (d < 0.24) lay(i, j, mixInto(SEG_C, set[2], set[0], d * 3), 1);
+    else lay(i, j, mixInto(SEG_C, set[0], set[1], t), 1);
+  }
+  const px = x + Math.cos(an + 0.5) * r * 0.75;
+  const py = y + Math.sin(an + 0.5) * r * 0.75;
+  seg(x, y, px, py, 0.45, 0.4, [255, 200, 90], [255, 236, 150], 1);
+  for (let q = 0; q < 6; q++) lay(px + rand(-1.4, 1.4), py + rand(-1.4, 1.4), [255, 240, 140], 1);
+}
+
+const q8 = (x, y) => (hash2(Math.floor(x * 9), Math.floor(y * 9), 5) * 255) | 0;
+
+// the crown of a tree on a slope: rounded masses of leaves, bright on top
+function foliage(x, y, r, C, l, seed) {
+  for (let j = Math.floor(y - r); j <= y + r * 0.9; j++) for (let i = Math.floor(x - r * 1.35); i <= x + r * 1.35; i++) {
+    const dx = (i + 0.5 - x) / (r * 1.3);
+    const dy = (j + 0.5 - y) / r;
+    const w = worley(dx * 2.6 + 40, dy * 2.4 + 40, seed);
+    const d = hypot2(dx, dy) + (w.a - 0.35) * 0.42;
+    if (d > 0.95) continue;
+    const t = clamp(0.46 - dy * 0.42 - dx * 0.16 + (w.y * 0.9 + w.x * 0.35) * 0.75 + 0.3 * (hash2(i, j, seed) - 0.5) - (d > 0.8 ? 0.15 : 0), 0, 1) * l * 1.35;
+    lay(i, j, t < 0.5 ? mixInto(SEG_C, C[0], C[1], t * 2) : mixInto(SEG_C, C[1], C[2], Math.min(1, t * 2 - 1)), 1);
+  }
+}
+
+const POLAR_RAY = [96, 206, 232];
+const POLAR_HI = [226, 255, 252];
+const POLAR_ROCK = [[3, 12, 26], [18, 54, 84], [110, 176, 196]];
+const PENGUIN_BACK = [10, 18, 34];
+const PENGUIN_BELLY = [236, 244, 246];
+const PENGUIN_GOLD = [255, 196, 84];
+
+// an emperor penguin flying under water, a string of silver bubbles behind it
+function penguin(x, y, a, s, t, ph) {
+  const c = Math.cos(a);
+  const n = Math.sin(a);
+  const f = c < 0 ? -1 : 1; // belly down
+  const at = (u, v) => [x + (u * c - v * f * n) * s, y + (u * n + v * f * c) * s];
+  for (let q = 0; q < 13; q++) {
+    const u = -3 + q * 0.5;
+    const w = 1.15 * Math.pow(Math.max(0, 1 - sq((u + 0.1) / 3.1)), 0.6);
+    const [x0, y0] = at(u, -w * 0.6);
+    const [x1, y1] = at(u, w * 0.62);
+    paint(x0, y0, PENGUIN_BACK, 1);
+    seg(x0, y0, x1, y1, 0.42 * s, 0.42 * s, u > 2 ? PENGUIN_BACK : mixInto(BL_A, PENGUIN_BACK, PENGUIN_BELLY, 0.1), u > 1.9 ? PENGUIN_BACK : PENGUIN_BELLY, 1);
+  }
+  const g = at(1.8, 0.35);
+  paint(g[0], g[1], PENGUIN_GOLD, 1);
+  const b0 = at(2.9, 0);
+  const b1 = at(3.9, 0.2);
+  seg(b0[0], b0[1], b1[0], b1[1], 0.4, 0.35, PENGUIN_GOLD, PENGUIN_BACK, 1);
+  const fl = 1.5 * Math.sin(t * 7 + ph);
+  const w0 = at(0.9, -0.2);
+  const w1 = at(-1.2, -0.4 + fl);
+  seg(w0[0], w0[1], w1[0], w1[1], 0.5 * s, 0.35, PENGUIN_BACK, [40, 60, 88], 1);
+  for (let q = 1; q < 13; q++) {
+    const p = at(-3.2 - q * 1.15, 0.5 * Math.sin(q * 1.7 + ph) * (0.3 + q * 0.07));
+    paint(p[0], p[1] - q * q * 0.03 * s, POLAR_HI, 0.62 * (1 - q / 13));
+  }
+}
+
+const FAR_WHALE = [10, 62, 104];
+const WOOD_MOON = [120, 186, 226];
+const WOOD_HI = [214, 240, 255];
+const WOOD_BARK = [[3, 8, 14], [20, 44, 56], [126, 170, 176]];
+const WOOD_FAR = [[6, 24, 36], [20, 62, 78], [92, 156, 172]];
+const WOOD_GLOW = [206, 255, 110];
+const WOOD_AMBER = [255, 206, 96];
+
 const SCENES = {
-  // a night garden: a low moon, rolling meadow, flowers of light and golden pollen
+  // the last hour of a summer day: wild flowers against the light, a lone tree on
+  // the hill with the sun behind it, pollen in the air
   butterflies: {
     init(st) {
       const W = st.cols;
       const H = st.rows;
       const u = R.u;
-      starfield(st, 0.62);
+      const k = (st.k = H / 100);
+      const kx = Math.min(k, W / 150);
+      const X = (x) => W * 0.5 + x * kx;
+      sunInit(st, X(33), 60 * k, 74 * k, 9, 811, true);
+      starfield(st, 0.35, 0.8);
       bake(st, () => {
-        halo(W * 0.5, H * 1.12, W * 0.62, [20, 74, 92], 0.75, 0.55);
-        land(crest(W, H * 0.9, 9 * u, 0.03, 11), [10, 44, 50], [4, 18, 24], 14 * u, [42, 128, 118], 0.5, 0.3, 4);
-        land(crest(W, H * 0.985, 8 * u, 0.045, 23), [10, 58, 46], [2, 14, 14], 12 * u, [70, 190, 130], 0.6, 0.35, 5);
+        MASK = st.mask;
+        const sx = st.sun.x;
+        const sy = st.sun.y;
+        halo(sx, sy, 128 * k, [96, 26, 104], 0.75, 0.82);
+        halo(sx, sy, 84 * k, [214, 78, 62], 0.72, 0.72);
+        halo(sx, sy, 46 * k, [255, 176, 88], 0.85, 0.8);
+        // long clouds lit from underneath
+        for (let j = 0; j < H * 0.66; j++) for (let i = 0; i < W; i++) {
+          const y = j / k;
+          const n = 0.6 * vnoise(((i - sx) / k) * 0.022 + 40, y * 0.13 + 40, 813) + 0.4 * vnoise(((i - sx) / k) * 0.07 + 40, y * 0.36 + 40, 814);
+          const v = smooth(0.52, 0.8, n) * smooth(8, 26, y);
+          if (v < 0.02) continue;
+          const d = hypot2((i - sx) / k, (y - 60) * 1.3);
+          const e = smooth(0.52, 0.6, n) - smooth(0.6, 0.74, n);
+          lum(i, j, d < 50 ? [255, 150, 92] : [150, 52, 110], v * 0.5 * Math.exp(-sq(d / 82)));
+          lum(i, j, [255, 206, 150], Math.max(0, e) * 0.5 * Math.exp(-sq(d / 58)));
+        }
+        // hills one behind the other, dissolving in golden haze
+        for (let l = 0; l < 3; l++) {
+          SOLID = 30 + l * 45;
+          const r = crest(W, (71 + l * 7) * k, (12 - l * 2) * k, 0.016 + l * 0.009, 815 + l);
+          // woods along the ridges
+          if (l) for (let i = 0; i < W; i++) {
+            const x = (i - sx) / k;
+            const wood = smooth(0.42, 0.62, vnoise(x * 0.045 + 40, l, 821)) * smooth(9, 22, Math.abs(x - 4));
+            r[i] -= wood * (1.2 + 3.2 * Math.pow(vnoise(x * 0.42 + 80, l, 822), 0.8) + 0.9 * vnoise(x * 1.5 + 80, l, 823)) * k;
+          }
+          for (let i = 0; i < W; i++) for (let j = Math.max(0, Math.floor(r[i])); j < H; j++) {
+            const dd = (j - r[i]) / k;
+            haze(st, i, j, [[74, 28, 86], [48, 20, 66], [26, 14, 46]][l], [[255, 150, 84], [226, 104, 70], [150, 66, 64]][l], 0.95 - l * 0.12, (62 - l * 6) * k);
+            const f = Math.exp(-dd * (0.07 + l * 0.02)) + (l < 2 ? 0.22 : 0.1);
+            lay(i, j, [HAZE[0] * f, HAZE[1] * f, HAZE[2] * f], 1);
+            if (dd < 0.8) lum(i, j, MEADOW_GOLD, 0.5 * Math.exp(-sq((i - sx) / (52 * k))));
+          }
+        }
+        // the lone oak, holes in its crown burning with light
+        SOLID = 170;
+        const tx = X(37);
+        const ty = 79 * k;
+        const wood = [20, 8, 26];
+        const limb = (x, y, an, len, w, d) => {
+          const x1 = x + Math.sin(an) * len;
+          const y1 = y - Math.cos(an) * len;
+          seg(x, y, x1, y1, w, w * 0.72, wood, wood, 1);
+          if (d < 1) return tips.push([x1, y1]);
+          limb(x1, y1, an - rand(0.25, 0.7), len * rand(0.66, 0.86), w * 0.68, d - 1);
+          limb(x1, y1, an + rand(0.25, 0.7), len * rand(0.66, 0.86), w * 0.68, d - 1);
+          if (d > 1 && Math.random() < 0.6) limb(x1, y1, an + rand(-0.3, 0.3), len * 0.7, w * 0.6, d - 1);
+        };
+        const tips = [];
+        for (const s of [-1, 1]) seg(tx + s * 3.4 * k, ty + 1.5 * k, tx, ty - 5 * k, 0.5 * k, 1.1 * k, wood, wood, 1);
+        limb(tx, ty, -0.05, 10 * k, 1.5 * k, 4);
+        for (const [x, y] of tips) for (let q = 0; q < 6; q++) {
+          const px = x + rand(-3.4, 3.4) * k;
+          const py = y + rand(-2.6, 2) * k;
+          const r = rand(0.6, 1.7) * k;
+          for (let j = Math.floor(py - r); j <= py + r; j++) for (let i = Math.floor(px - r * 1.2); i <= px + r * 1.2; i++) {
+            const d = hypot2((i + 0.5 - px) / (r * 1.2), (j + 0.5 - py) / r);
+            if (d > 1 || hash2(i, j, 817) < d * 0.5) continue;
+            const s = hypot2(i - sx, j - sy) / k;
+            const lit = clamp(hash2(i, j, 818) * 1.5 - 0.55, 0, 1) * Math.exp(-sq(s / 21));
+            lay(i, j, mixInto(SEG_C, [30, 12, 30], [255, 168, 78], lit), 1);
+          }
+        }
+        // the meadow itself: thousands of heads, smaller and denser with distance
+        for (let q = 0; q < 900; q++) {
+          const p = Math.pow(q / 900, 0.8);
+          const y = (83 + 19 * p) * k;
+          const x = rand(0, W);
+          const n = vnoise((x / k) * 0.045 + 9, p * 3 + 9, 819);
+          const set = MEADOW_SETS[clamp(Math.floor(n * 5.2 - 0.6), 0, 3)];
+          const l = Math.exp(-sq((x - sx) / (46 * k)));
+          const c = mix(mix(set[0], [16, 6, 30], 0.5 + 0.28 * p), set[1], l * (0.75 - 0.45 * p));
+          const r = (0.35 + 0.75 * p) * k;
+          seg(x, y, x, y + (1 + 3 * p) * k, 0.4, 0.4, [24, 20, 38], [8, 8, 18], 0.8);
+          disc(x, y, Math.max(0.6, r), Math.max(0.6, r * 0.8), c, 1);
+        }
+        SOLID = 0;
+        MASK = null;
       });
+      const F = (n, y0, y1, r0, r1, where) => {
+        const l = [];
+        for (let q = 0; q < n; q++) {
+          const kind = pick([0, 0, 1, 1, 2, 3]);
+          l.push({ x: where(q / n) * W, h: rand(y0, y1) * k, r: rand(r0, r1) * k * (kind === 2 ? 0.8 : 1), kind, set: MEADOW_SETS[kind === 0 ? 0 : kind === 1 ? pick([1, 3, 1]) : kind === 2 ? 2 : pick([1, 2])], ph: rand(0, TAU), lean: rand(-4, 4) * k });
+        }
+        return l.sort((a, b) => b.h - a.h);
+      };
+      const n = Math.round((W / k) / 7);
+      st.mid = F(n, 9, 30, 1.9, 3.3, (q) => clamp(q + rand(-0.03, 0.03), 0, 1));
+      st.near = F(5, 30, 46, 3.8, 5, (q) => (q < 0.5 ? rand(-0.02, 0.1) : rand(0.88, 1.01)));
       st.grass = [];
-      for (let q = 0; q < (W / u) * 1.1; q++) st.grass.push({ x: rand(0, W), h: rand(3, 11) * u, ph: rand(0, TAU), w: rand(0.35, 0.6) * u, c: mix([26, 120, 78], [130, 236, 140], Math.random() * 0.8) });
-      st.flowers = [];
-      const n = Math.round(W / u / 6.5);
-      for (let q = 0; q < n; q++) st.flowers.push({ x: ((q + rand(0.1, 0.9)) / n) * W, h: rand(8, 21) * u, ph: rand(0, TAU), kind: (Math.random() * 4) | 0, r: rand(1.9, 3.1) * u, set: pick(PETAL_SETS), lean: rand(-2.5, 2.5) * u });
-      st.flowers.sort((a, b) => b.h - a.h);
-      st.m = motes(st, 70, { vx: 0.9, vy: -1.3, y0: 0.35, a: 0.85, blink: 0.9, colours: [[255, 222, 120], [255, 190, 90], [255, 244, 190], [150, 255, 200]] });
+      for (let q = 0; q < (W / u) * 0.9; q++) st.grass.push({ x: rand(0, W), h: rand(4, 15) * k, ph: rand(0, TAU), w: rand(0.35, 0.6) * u });
+      st.plumes = [];
+      for (let q = 0; q < 15; q++) st.plumes.push({ x: rand(0, W), h: rand(16, 34) * k, ph: rand(0, TAU), s: Math.random() < 0.5 ? -1 : 1 });
+      st.dust = dust(st, 260);
     },
     under(st, t, dt) {
+      sunTick(st, t);
       drawBase(st);
       twinkle(st, t);
-      const base = st.rows + 1;
-      for (const f of st.flowers) {
-        const lean = f.lean + Math.sin(t * 0.7 + f.ph + f.x * 0.02) * f.h * 0.1;
-        blade(f.x, base, f.h, lean, 0.42 * R.u, GARDEN_STEM0, GARDEN_STEM1, 1);
-        nightFlower(f, TIP.x, TIP.y, t);
+      const k = st.k;
+      const H = st.rows;
+      sunRays(st, t, MEADOW_GOLD, MEADOW_HI, 0.5);
+      const pulse = 1 + 0.05 * Math.sin(t * 0.8);
+      halo(st.sun.x, st.sun.y, 11 * k * pulse, MEADOW_HI, 0.75);
+      for (const g of st.plumes) {
+        const l = Math.exp(-sq((g.x - st.sun.x) / (54 * k)));
+        beardedGrass(g.x, H + 1, g.h, g.s * g.h * 0.16 + Math.sin(t * 0.7 + g.ph + g.x * 0.02) * g.h * 0.09, l, 1, MEADOW_STEM0, MEADOW_GOLD);
       }
-      for (const g of st.grass) blade(g.x, base, g.h, Math.sin(t * 0.9 + g.x * 0.03 + g.ph * 0.4) * g.h * 0.3, g.w, GARDEN_ROOT, g.c, 1, 3);
-      drawMotes(st, st.m, t, dt);
+      for (const f of st.mid) {
+        const l = Math.exp(-sq((f.x - st.sun.x) / (62 * k)));
+        const lean = f.lean + Math.sin(t * 0.75 + f.ph + f.x * 0.02) * f.h * 0.09;
+        blade(f.x, H + 1, f.h, lean, 0.42 * R.u, MEADOW_STEM0, mixInto(LW_A, MEADOW_STEM1, MEADOW_GOLD, l * 0.7), 1);
+        wildFlower(f.kind, TIP.x, TIP.y, f.r, f.set, f.ph, 0.25 + 0.75 * l, 1);
+      }
+      for (const g of st.grass) {
+        const l = Math.exp(-sq((g.x - st.sun.x) / (50 * k)));
+        blade(g.x, H + 1, g.h, Math.sin(t * 0.9 + g.x * 0.03 + g.ph * 0.4) * g.h * 0.28, g.w, MEADOW_INK, mixInto(LW_A, MEADOW_STEM1, MEADOW_GOLD, l), 1, 3);
+      }
+      drawDust(st, st.dust, t, dt, MEADOW_HI);
+    },
+    over(st, t) {
+      sunRays(st, t, MEADOW_GOLD, MEADOW_HI, 0.13, true);
+      for (const f of st.near) {
+        const lean = f.lean + Math.sin(t * 0.6 + f.ph) * f.h * 0.07;
+        blade(f.x, st.rows + 1, f.h, lean, 0.8 * R.u, MEADOW_INK, MEADOW_STEM0, 1, 7);
+        wildFlower(f.kind > 1 ? 1 : f.kind, TIP.x, TIP.y, f.r, f.set, f.ph, 0.16, 1);
+      }
     },
   },
 
-  // a black pond seen from above: lily pads, lotus, a wavering moon and fallen petals
+  // an old garden pond in autumn, looked at from the bank: sun sifting through a
+  // maple onto the pebbles, koi sliding under the lily pads with their shadows
   koi: {
     init(st) {
       const W = st.cols;
       const H = st.rows;
       const u = R.u;
-      scatterPads(st, Math.round((W * H) / (u * u) / 620), 4, 9);
+      const k = (st.k = H / 100);
+      const kx = Math.min(k, W / 150);
+      const X = (x) => W * 0.5 + x * kx;
       bake(st, () => {
-        halo(W * 0.72, H * 0.3, 46 * u, [16, 56, 90], 0.3);
-        halo(W * 0.15, H * 0.85, 60 * u, [8, 60, 66], 0.35);
-        // pebbles in the corners, just above the water
-        for (const [cx, cy] of [[0, 0], [W, H]]) for (let q = 0; q < 16; q++) {
-          const a = rand(0, Math.PI / 2) + (cx ? Math.PI : 0);
-          const d = Math.pow(Math.random(), 0.7) * 24 * u;
-          const r = rand(2.2, 5.5) * u;
-          boulder(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * rand(1, 1.35), r, [16, 20, 30], [92, 108, 130], Math.random() < 0.4 ? [[10, 44, 32], [70, 150, 84]] : null, q);
+        // the bed: rounded pebbles seen through dark clear water
+        for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+          const x = (i - W * 0.5) / kx;
+          const y = j / k;
+          const big = vnoise(x * 0.05 + 30, y * 0.05 + 30, 831);
+          const s = big > 0.6 ? 0.15 : 0.24;
+          const w = worley(x * s + 60, y * s * 1.12 + 60, 833);
+          const id = w.id;
+          const edge = clamp((w.b - w.a) * 3.2, 0, 1);
+          const lit = clamp(0.55 + (w.x + w.y) * 0.75, 0, 1) * edge;
+          const c = id < 0.42 ? [58, 84, 96] : id < 0.68 ? [40, 92, 92] : id < 0.86 ? [104, 100, 88] : [126, 82, 62];
+          const depth = 0.18 + 0.55 * Math.exp(-sq((x + 6) / 56) - sq((y - 46) / 40)) - 0.1 * (vnoise(x * 0.03 + 9, y * 0.03 + 9, 835) - 0.3);
+          const f = Math.max(0, depth) * (0.18 + 0.82 * lit) * (0.8 + 0.4 * hash2(Math.floor(id * 999), 3, 7));
+          lay(i, j, [c[0] * f * 0.72 + 1, c[1] * f + 3 * depth, c[2] * f * 1.06 + 7 * depth], 1);
         }
-        for (const p of st.pads) lilyPad(p.x, p.y, p.r, p.notch, p.seed, p.tone);
-        for (const p of st.pads) if (p.r > 5.6 * u && Math.random() < 0.55) lotus(p.x - Math.cos(p.notch) * p.r * 0.3, p.y - Math.sin(p.notch) * p.r * 0.3, rand(2.7, 3.7) * u, rand(0, TAU), PETAL_SETS[Math.random() < 0.7 ? 0 : 4]);
+        st.bed = LAYER;
       });
-      st.petals = [];
-      for (let q = 0; q < 26; q++) st.petals.push({ x: rand(0, W), y: rand(0, H), a: rand(0, TAU), s: rand(0.7, 1.15), v: rand(0.5, 1.2) });
+      const pads = (st.pads = []);
+      const put = (x, y, r) => pads.push({ x: X(x), y: y * k, r: r * k, notch: rand(0, TAU), seed: (Math.random() * 1e6) | 0, c: PAD_TONES[Math.random() < 0.14 ? 2 : (Math.random() * 2) | 0] });
+      const half = W / kx / 2;
+      // rafts of pads: a big one on the lower right, a smaller one up on the left
+      for (const [cx, cy, n, sp, r0, r1] of [[half - 16, 80, 15, 27, 5, 11], [-half + 14, 14, 9, 22, 4, 9], [-half + 24, 96, 5, 17, 4, 8]]) {
+        for (let q = 0, tries = 0; q < n && tries < 300; tries++) {
+          const r = rand(r0, r1);
+          const a = rand(0, TAU);
+          const d = sp * Math.sqrt(Math.random());
+          const x = cx + Math.cos(a) * d * 1.25;
+          const y = cy + Math.sin(a) * d * 0.8;
+          if (pads.some((p) => Math.hypot(p.x - X(x), p.y - y * k) < (p.r + r * k) * 0.93)) continue;
+          put(x, y, r);
+          q++;
+        }
+      }
+      bakeTop(st, () => {
+        const lily = [[[206, 74, 126], [255, 226, 236], [255, 208, 84]], [[190, 176, 206], [255, 252, 246], [255, 206, 84]]];
+        for (const p of pads) {
+          const l = 0.75 + 0.45 * Math.exp(-sq((p.x - X(-4)) / (70 * k)));
+          pondPad(p.x, p.y, p.r, p.notch, p.seed, p.c, l);
+        }
+        const big = pads.slice().sort((a, b) => b.r - a.r).slice(0, 5);
+        for (const [q, p] of big.entries()) waterLily(p.x - Math.cos(p.notch) * p.r * 0.35, p.y - Math.sin(p.notch) * p.r * 0.35, rand(4.2, 5.8) * k, rand(0, TAU), lily[q % 3 === 2 ? 1 : 0]);
+        // the bank: mossy stones along the lower left
+        for (let q = 0; q < 13; q++) {
+          const a = q / 12;
+          const r = rand(4, 9) * k;
+          boulder(X(-half - 3 + a * 34 + rand(-2, 2)), (74 + 30 * Math.pow(a, 0.6) + rand(-1, 3)) * k, r * 1.35, r, [8, 14, 20], [92, 108, 112], q % 3 ? null : [[10, 36, 26], [84, 122, 62]], 840 + q);
+        }
+        // a maple leaning in from the upper right
+        const bark = [22, 12, 18];
+        const twigs = [];
+        const grow = (x, y, an, len, w, d) => {
+          const x1 = x + Math.cos(an) * len;
+          const y1 = y + Math.sin(an) * len;
+          seg(x, y, x1, y1, w, w * 0.7, bark, [58, 34, 32], 1);
+          twigs.push([x1, y1]);
+          if (d < 1) return;
+          grow(x1, y1, an + rand(0.2, 0.7), len * rand(0.62, 0.84), w * 0.66, d - 1);
+          grow(x1, y1, an - rand(0.2, 0.7), len * rand(0.62, 0.84), w * 0.66, d - 1);
+        };
+        grow(X(half + 9), -7 * k, 2.72, 17 * k, 1.5 * k, 4);
+        for (const [x, y] of twigs) for (let q = 0; q < 4; q++) {
+          const lx = x + rand(-5, 5) * k;
+          const ly = y + rand(-4, 4.5) * k;
+          mapleLeaf(lx, ly, rand(2.6, 4.2) * k, rand(0.4, 2.6), pick(MAPLES), clamp(1.5 * vnoise((lx / k) * 0.12 + 50, (ly / k) * 0.12 + 50, 837) - 0.12 + rand(-0.18, 0.18), 0, 1), 1);
+        }
+      });
+      st.leaves = [];
+      for (let q = 0; q < 13; q++) st.leaves.push({ x: rand(0, W), y: rand(0, H), a: rand(0, TAU), r: rand(2, 3.4) * k, v: rand(0.5, 1.1), c: pick(MAPLES), w: rand(-0.12, 0.12) });
     },
     under(st, t, dt) {
       drawBase(st);
-      // the moon, broken up by the ripples
-      const mx = st.cols * 0.72;
-      const my = st.rows * 0.3;
-      const r = 8 * R.u;
-      for (let j = -r; j <= r; j++) {
-        const w = Math.sqrt(Math.max(0, r * r - j * j));
-        const sh = Math.sin(j * 0.55 + t * 1.3) * 1.5 * R.u + Math.sin(j * 1.7 - t * 2) * 0.7 * R.u;
-        const a = 0.2 + 0.26 * Math.pow(0.5 + 0.5 * Math.sin(j * 0.9 / R.u + t * 1.1), 2);
-        for (let i = -w; i <= w; i++) {
-          const k = (((my + j) | 0) * st.cols + ((mx + sh + i) | 0)) * 3;
-          if (st.base[k + 1] < 30) paint(mx + sh + i, my + j, POND_MOON, a); // never over the pads
+      const W = st.cols;
+      const H = st.rows;
+      const k = st.k;
+      dappleTick(st, t, 13 * k / R.u, 0.5, 0.68, 841);
+      // sunlight on the bottom: patches between the leaves, veined by the ripples
+      const B = st.base;
+      const inv = 1 / R.u;
+      for (let j = 0, q = 0; j < H; j++) for (let i = 0; i < W; i++, q++) {
+        const d = dappleAt(st, i, j);
+        if (d < 0.04) continue;
+        const n = caustics(i * inv * 0.15, j * inv * 0.15, t * 0.9, 97);
+        const b = B[q * 3 + 1];
+        const a = d * (0.05 + b * 0.0052 + n * (0.16 + b * 0.0085));
+        if (a > 0.015) paint(i, j, n > 0.25 ? POND_NET : POND_LIGHT, Math.min(0.75, a));
+      }
+      // shadows on the bottom: the fish, then what floats
+      for (const e of entities) {
+        if (e.A.id !== "koi") continue;
+        const z = scaleFor(e) * R.cell;
+        const ox = (2.6 * z) / R.cell;
+        let px = 0;
+        let py = 0;
+        for (let q = 0; q < 7; q++) {
+          const p = spritePoint(e, 7 - q * 3.4, 0);
+          const x = p.x / R.cell + ox;
+          const y = p.y / R.cell + ox * 1.5;
+          const w = ((q < 5 ? [1.4, 2.7, 2.7, 1.9, 1.1][q] : 1.7) * z) / R.cell;
+          if (q) seg(px, py, x, y, w, w, POND_SHADOW, POND_SHADOW, 0.34 * e.fade);
+          px = x;
+          py = y;
         }
       }
-      rings(st, t, dt, 0.7, 11, POND_RING, 0.3);
-      for (const p of st.petals) {
+      for (const p of st.pads) disc(p.x + 2.4 * k, p.y + 3.6 * k, p.r, p.r, POND_SHADOW, 0.5);
+      for (const p of st.leaves) {
         p.x += p.v * R.u * dt;
-        p.y += p.v * 0.35 * R.u * dt;
-        p.a += dt * 0.12;
-        if (p.x > st.cols + 4) p.x = -4;
-        if (p.y > st.rows + 4) p.y = -4;
-        const x = p.x + Math.sin(t * 0.4 + p.s * 40) * 2 * R.u;
-        seg(x, p.y, x + Math.cos(p.a) * 1.3 * p.s * R.u, p.y + Math.sin(p.a) * 1.3 * p.s * R.u, 0.75 * p.s * R.u, 0.4, SAKURA_HI, SAKURA, 0.92);
+        p.y += p.v * 0.3 * R.u * dt;
+        p.a += p.w * dt;
+        if (p.x > W + 5 * k) p.x = -5 * k;
+        if (p.y > H + 5 * k) p.y = -5 * k;
+        disc(p.x + 1.8 * k, p.y + 2.8 * k, p.r * 0.7, p.r * 0.7, POND_SHADOW, 0.42);
       }
+    },
+    over(st, t, dt) {
+      const k = st.k;
+      for (const p of st.leaves) mapleLeaf(p.x + Math.sin(t * 0.5 + p.r) * 0.6 * k, p.y, p.r, p.a, p.c, 0.35 + 0.55 * dappleAt(st, p.x, p.y), 0.96);
+      rings(st, t, dt || 1 / 60, 0.45, 9, POND_RING, 0.26);
+      drawTop(st);
     },
   },
 
-  // the deep: light dying from above, clouds of plankton, a faint glowing garden below
+  // the great rising: on moonless nights the whole swarm drifts up out of a canyon
+  // where everything that lives makes its own light
   jellyfish: {
     init(st) {
       const W = st.cols;
       const H = st.rows;
       const u = R.u;
+      const k = (st.k = H / 100);
+      const kx = Math.min(k, W / 150);
+      const X = (x) => W * 0.5 + x * kx;
+      sunInit(st, X(10), -20 * k, 112 * k, 0.62, 901);
       bake(st, () => {
-        halo(W * 0.5, -H * 0.12, W * 0.62, [16, 60, 190], 0.62, 0.5);
-        halo(W * 0.18, H * 1.05, W * 0.34, [96, 20, 130], 0.42, 0.7);
-        halo(W * 0.86, H * 1.08, W * 0.36, [12, 60, 150], 0.5, 0.7);
-        land(crest(W, H + 2 * u, 15 * u, 0.028, 41), [22, 18, 58], [6, 6, 20], 14 * u, [98, 74, 200], 0.45, 0.35, 8);
+        MASK = st.mask;
+        halo(X(10), -16 * k, 104 * k, [44, 58, 214], 0.95, 0.95);
+        halo(X(4), 60 * k, 74 * k, [58, 24, 132], 0.62, 0.95);
+        halo(X(-30), 104 * k, 60 * k, [150, 24, 116], 0.5, 0.62);
+        halo(X(44), 106 * k, 58 * k, [20, 66, 170], 0.6, 0.62);
+        // the walls of the canyon, in three planes
+        const half = W / kx / 2;
+        for (let l = 0; l < 3; l++) {
+          SOLID = [24, 70, 150][l];
+          for (let j = 0; j < H; j++) {
+            const y = j / k;
+            for (const s of [-1, 1]) {
+              const n = vnoise(y * 0.045 + 20, l * 7 + s, 903) * 18 + vnoise(y * 0.16 + 20, l * 7 + s, 904) * 8 + vnoise(y * 0.5 + 20, l * 7 + s, 905) * 2.4;
+              const edge = half - [36, 22, 7][l] + n * 0.75 - 12 + 11 * smooth(95, 15, y) * (l < 2 ? 1 : 0.6) - 15 * smooth(62, 104, y);
+              for (let q = Math.floor(edge * k); q < W / 2 + 1; q++) {
+                const i = s < 0 ? W / 2 - q : W / 2 + q;
+                const d = q / k - edge;
+                if (l === 2) {
+                  lay(i, j, mixInto(SEG_C, [16, 14, 46], ABYSS_INK, clamp(d / 5, 0, 1)), 1);
+                  if (d < 0.8) lay(i, j, [92, 84, 206], 0.5 * smooth(90, 10, y));
+                } else {
+                  crust(st, i, j, l ? ABYSS_ROCK : [[8, 10, 40], [32, 34, 112], [92, 104, 226]], 907 + l, 0.3 - 0.26 * clamp(d / 12, 0, 1) - 0.06 * l, 0.8);
+                  if (d < 0.9) lay(i, j, [130, 136, 246], 0.42 * st.sunF[clamp(j * W + Math.floor(i), 0, W * H - 1)] + 0.12);
+                }
+              }
+            }
+          }
+        }
+        SOLID = 100;
+        st.floor = crest(W, H + 1 * k, 12 * k, 0.03, 909);
+        for (let i = 0; i < W; i++) for (let j = Math.max(0, Math.floor(st.floor[i])); j < H; j++) crust(st, i, j, ABYSS_ROCK, 911, 0.36 - 0.02 * (j - st.floor[i]) / k, 0.7);
+        sunGrade(st, 0.4, 1.4);
+        SOLID = 0;
+        MASK = null;
+        // tiny lamps living on the ledges
+        for (let q = 0; q < 620; q++) {
+          const i = Math.floor(rand(0, W));
+          const j = Math.floor(rand(0.1, 1) * H);
+          const m = st.mask[j * W + i];
+          if (m < 60 || vnoise((i / k) * 0.09 + 5, (j / k) * 0.09 + 5, 913) < 0.52) continue;
+          const c = pick([[90, 240, 255], [255, 110, 206], [150, 120, 255], [120, 255, 200]]);
+          lay(i, j, c, rand(0.35, 1));
+          lum(i - 1, j, c, 0.12);
+          lum(i + 1, j, c, 0.12);
+          lum(i, j - 1, c, 0.12);
+          lum(i, j + 1, c, 0.12);
+        }
       });
-      st.ridge = crest(W, H + 2 * u, 15 * u, 0.028, 41);
-      // anemones: a crown of soft glowing fingers
-      st.anem = [];
-      const n = Math.round(W / u / 17);
+      st.pens = [];
+      const n = Math.round(W / k / 6.5);
       for (let q = 0; q < n; q++) {
-        const x = ((q + rand(0.15, 0.85)) / n) * W;
-        st.anem.push({ x, y: st.ridge[x | 0] + 1.5 * u, s: rand(0.7, 1.35), ph: rand(0, TAU), c: pick([[232, 70, 190], [120, 96, 255], [60, 170, 255], [255, 110, 150]]) });
+        const g = (Math.floor(q / 3) + 0.5) / Math.ceil(n / 3); // they grow in little groups
+        const x = clamp((g + rand(-0.035, 0.035)) * W, 0, W - 1);
+        st.pens.push({ x, y: st.floor[x | 0] + 1.5 * k, s: rand(0.6, 1.1) * k, h: rand(11, 22), tube: q % 3 === 1, ph: rand(0, TAU), c: pick([[255, 84, 176], [96, 210, 255], [150, 104, 255], [255, 132, 96]]) });
       }
-      st.m = motes(st, 150, { vx: 0.5, vy: -0.9, a: 0.75, blink: 0.8, ch: "°·+", colours: [[90, 170, 255], [160, 120, 255], [255, 130, 210], [130, 240, 255]] });
-      st.b = bubbles(st, 5);
+      // the rest of the swarm, near and far
+      st.far = [];
+      for (let q = 0; q < 46; q++) {
+        const z = Math.pow(Math.random(), 1.6);
+        st.far.push({ x: rand(-0.36, 0.42), y: rand(0, 1), z, r: (0.8 + 2.6 * z) * k, ph: rand(0, TAU), c: pick([[255, 150, 90], [255, 118, 190], [140, 190, 255], [180, 140, 255]]) });
+      }
+      st.far.sort((a, b) => a.z - b.z);
+      st.dust = dust(st, 240);
+      st.m = motes(st, 90, { vx: 0.4, vy: -0.9, a: 0.8, blink: 0.8, colours: [[90, 190, 255], [170, 130, 255], [255, 130, 210], [130, 255, 236]] });
     },
     under(st, t, dt) {
+      sunTick(st, t);
       drawBase(st);
-      surface(st, t, DEEP_BLUE, DEEP_HI, 7, 0.5);
-      shafts(st, t, DEEP_BLUE, 0.22, 0.75, 0.24, 31);
-      for (const a of st.anem) {
-        const u = R.u * a.s;
-        halo(a.x, a.y - 4 * u, 8 * u, a.c, 0.22 + 0.08 * Math.sin(t * 0.9 + a.ph));
-        for (let q = 0; q < 9; q++) {
-          const f = (q - 4) / 4;
-          const sw = Math.sin(t * 0.9 + a.ph + q * 0.7) * 0.9;
-          const x1 = a.x + (f * 4.2 + sw) * u;
-          const y1 = a.y - (6.2 - 2.4 * f * f) * u;
-          seg(a.x + f * 1.5 * u, a.y, a.x + (f * 3 + sw * 0.4) * u, (a.y + y1) / 2, 0.6 * u, 0.55 * u, mixInto(BL_A, a.c, DEEP_DARK, 0.7), mixInto(BL_B, a.c, DEEP_DARK, 0.35), 1);
-          seg(a.x + (f * 3 + sw * 0.4) * u, (a.y + y1) / 2, x1, y1, 0.55 * u, 0.5 * u, mixInto(BL_A, a.c, DEEP_DARK, 0.35), a.c, 1);
-          disc(x1, y1, 0.8 * u, 0.8 * u, mixInto(BL_A, a.c, WHITE, 0.55), 1);
+      const k = st.k;
+      sunRays(st, t, ABYSS_VIOLET, ABYSS_HI, 0.55);
+      for (const f of st.far) {
+        f.y -= dt * (0.006 + 0.01 * f.z) * (0.7 + 0.6 * Math.max(0, Math.sin(t * 1.5 + f.ph)));
+        if (f.y < -0.12) f.y += 1.2;
+        const x = st.cols * (0.5 + f.x + 0.02 * Math.sin(t * 0.2 + f.ph));
+        const y = st.rows * f.y;
+        const c = Math.pow(Math.max(0, Math.sin(t * 1.5 + f.ph)), 2);
+        const r = f.r * (1 - 0.16 * c);
+        const a = 0.24 + 0.5 * f.z;
+        for (let j = Math.floor(-r * 0.95); j <= 0; j++) {
+          const w = r * Math.sqrt(Math.max(0, 1 - sq(j / (r * 0.98))));
+          for (let i = Math.floor(-w); i <= w; i++) paint(x + i, y + j, f.c, a * (Math.abs(i) > w - 1.2 || j < -r * 0.7 ? 1.15 : 0.6));
         }
+        if (r > 1.6) for (let q = -1; q <= 1; q++) seg(x + q * r * 0.55, y, x + q * r * 0.4 + Math.sin(t + f.ph + q) * r * 0.4, y + r * (2.2 + 0.4 * c), 0.4, 0.35, f.c, f.c, a * 0.5);
+        if (f.z > 0.3) halo(x, y - r * 0.4, r * 2.4, f.c, 0.16 * f.z);
       }
+      for (const p of st.pens) p.tube ? tubeAnemone(p, t) : seaPen(p, t);
+      drawDust(st, st.dust, t, dt, ABYSS_HI);
       drawMotes(st, st.m, t, dt);
-      drawBubbles(st, st.b, t, dt);
+    },
+    over(st, t) {
+      sunRays(st, t, ABYSS_VIOLET, ABYSS_HI, 0.12, true);
     },
   },
 
-  // the edge of a lake at dusk: reeds and cattails, a sliver of moon, light on the water
+  // daybreak on a marsh: the sun just over the trees, mist lying on still water,
+  // reeds against the light and a spider's web strung with dew
   dragonflies: {
     init(st) {
       const W = st.cols;
       const H = st.rows;
       const u = R.u;
-      st.hy = Math.round(H * 0.8);
-      starfield(st, 0.5, 0.8);
-      const mx = W * 0.2;
-      const my = H * 0.2;
-      st.mx = mx;
+      const k = (st.k = H / 100);
+      const kx = Math.min(k, W / 150);
+      const X = (x) => W * 0.5 + x * kx;
+      const hy = (st.hy = Math.round(H * 0.77));
+      sunInit(st, X(-27), hy - 10 * k, 78 * k, 9, 851, true);
+      starfield(st, 0.3, 0.9);
       bake(st, () => {
-        halo(W * 0.5, st.hy, W * 0.6, [14, 92, 96], 0.55, 0.32);
-        halo(mx, my, 24 * u, [70, 170, 170], 0.3);
-        // a crescent moon
-        const r = 6.2 * u;
-        for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j < r * r && sq(i - 2.6 * u) + sq(j + 1.6 * u) > sq(r * 0.93)) lay(mx + i, my + j, [226, 255, 236], 1);
-        // far shore, and its reflection
-        const far = crest(W, st.hy + u, 9 * u, 0.05, 61);
-        for (let i = 0; i < W; i++) {
-          const h = st.hy - far[i];
-          for (let k = 0; k < h; k++) lay(i, st.hy - k, mixInto(SEG_C, [10, 48, 54], [18, 78, 78], k / h), 1);
-          lay(i, far[i], [70, 170, 150], 0.5);
-          for (let k = 1; k < h * 0.8; k++) lay(i, st.hy + k, [8, 38, 46], 0.75 * (1 - k / h));
+        const sx = st.sun.x;
+        const sy = st.sun.y;
+        halo(sx + 20 * k, hy, 140 * k, [6, 70, 96], 0.95, 0.66);
+        halo(sx + 6 * k, hy, 96 * k, [40, 128, 120], 0.55, 0.5);
+        halo(sx, sy, 70 * k, [214, 74, 84], 0.62, 0.62);
+        halo(sx, sy, 44 * k, [255, 150, 70], 0.85, 0.7);
+        halo(sx, sy, 17 * k, MARSH_HI, 0.7);
+        for (let j = Math.floor(sy - 6.4 * k); j <= sy + 6.4 * k; j++) for (let i = Math.floor(sx - 6.4 * k); i <= sx + 6.4 * k; i++) {
+          const d = hypot2(i + 0.5 - sx, j + 0.5 - sy) / (6.2 * k);
+          if (d < 1) lay(i, j, mixInto(SEG_C, [255, 255, 240], [255, 226, 160], d * d), 1);
         }
-        for (let q = 0; q < 26; q++) fir(rand(0, W), st.hy, rand(5, 13) * u, [8, 40, 46], [50, 140, 126], 0.6);
+        // woods on the far shore, each row paler with distance, mist between them
+        for (let l = 0; l < 3; l++) {
+          const r = crest(W, hy - (6 - l * 2.4) * k, (9 - l) * k, 0.02 + l * 0.008, 853 + l);
+          for (let i = 0; i < W; i++) {
+            const x = (i - W * 0.5) / kx;
+            const f = 0.12 + 0.035 * l;
+            let top = r[i];
+            // round crowns and the odd spire
+            const cell = Math.floor(x * f + 200);
+            const p = (x * f + 200) % 1;
+            const hh = hash2(cell, l, 857);
+            const spire = hash2(cell, l, 858) > 0.66;
+            top -= (spire ? Math.pow(1 - Math.abs(p - 0.5) * 2, 1.3) * (5 + 6 * hh) : Math.sqrt(Math.max(0, 1 - sq(p * 2 - 1))) * (1.6 + 4 * hh)) * k * (0.7 + 0.16 * l) + (1.6 * vnoise(x * 0.8 + 200, l, 859) + 0.7 * vnoise(x * 2.6 + 200, l, 860)) * k;
+            for (let j = Math.max(0, Math.floor(top)); j < hy; j++) {
+              haze(st, i, j, [[30, 104, 116], [14, 66, 82], [4, 32, 44]][l], [[255, 176, 104], [226, 112, 78], [104, 48, 52]][l], 0.95, (46 - l * 7) * k);
+              const fog = clamp((j - (hy - (13 - l * 3) * k)) / (13 * k), 0, 1);
+              mixInto(SEG_C, HAZE, mixInto(BL_A, MARSH_MIST, MARSH_WARM, Math.exp(-sq((i - sx) / (44 * k)))), fog * fog * (0.42 - l * 0.12));
+              lay(i, j, SEG_C, 1);
+            }
+          }
+        }
+        // the water holds it all upside down, darker, drawn out
+        for (let j = hy; j < H; j++) {
+          const d = (j - hy) / (H - hy);
+          const sj = Math.floor(hy - 1 - (j - hy) * 1.25);
+          const wob = Math.sin(j * 0.9) * (0.4 + 2.2 * d) * u;
+          for (let i = 0; i < W; i++) {
+            const si = clamp(Math.floor(i + wob), 0, W - 1);
+            const o = (Math.max(0, sj) * W + si) * 3;
+            const f = 0.78 * (1 - 0.62 * d);
+            lay(i, j, [LAYER[o] * f, LAYER[o + 1] * f + 3, LAYER[o + 2] * f + 5], 1);
+          }
+        }
+        for (let i = 0; i < W; i++) lum(i, hy, MARSH_WARM, 0.3 * Math.exp(-sq((i - sx) / (70 * k))));
       });
-      st.reeds = [];
-      for (let q = 0; q < Math.round(W / u / 2.6); q++) {
-        // thick in the corners, thin in the middle
-        const s = Math.random();
-        const x = s < 0.5 ? Math.pow(s * 2, 1.8) * 0.5 : 1 - Math.pow((1 - s) * 2, 1.8) * 0.5;
-        const edge = Math.abs(x - 0.5) * 2;
-        st.reeds.push({ x: x * W, h: (6 + 34 * edge * edge * rand(0.6, 1.1)) * u, ph: rand(0, TAU), w: rand(0.4, 0.75) * u, tail: Math.random() < 0.26 && edge > 0.45, c: mix([28, 110, 80], [120, 226, 130], Math.random() * 0.8), lean: rand(-0.12, 0.12) });
+      // reeds: thick on both sides, open in the middle
+      const R2 = (n, h0, h1, edgy, w0) => {
+        const l = [];
+        for (let q = 0; q < n; q++) {
+          const s = rand(-1, 1);
+          const e = Math.pow(Math.abs(s), 0.42);
+          l.push({ x: (0.5 + 0.52 * e * Math.sign(s)) * W, h: (h0 + (h1 - h0) * Math.pow(e, 3) * rand(0.55, 1.1)) * k, ph: rand(0, TAU), w: rand(0.7, 1.2) * w0 * u, tail: e > 0.7 && Math.random() < 0.34, lean: rand(-0.24, 0.24) });
+        }
+        return l.sort((a, b) => b.h - a.h);
+      };
+      const n = W / k / 150;
+      st.reeds = R2(Math.round(66 * n), 5, 46, true, 0.5);
+      st.near = R2(Math.round(11 * n), 30, 78, true, 0.95).filter((r) => Math.abs(r.x / W - 0.5) > 0.4);
+      st.mist = [];
+      for (let q = 0; q < 7; q++) st.mist.push({ x: rand(0, W), y: hy + rand(-5, 7) * k, w: rand(30, 62) * k, h: rand(1.6, 4) * k, v: rand(0.5, 1.6) * (q % 2 ? 1 : 0.6), a: rand(0.07, 0.15) });
+      st.pads3 = [];
+      for (let q = 0; q < 16; q++) st.pads3.push({ x: X(rand(6, W / kx / 2)), y: hy + rand(9, 24) * k, r: rand(2.4, 5) * k, f: Math.random() < 0.3 });
+      // the web
+      const cx = X(-W / kx / 2 + 19);
+      const cy = 44 * k;
+      st.web = [];
+      const S = 13;
+      const ang = (q) => (q / S) * TAU + 0.12 * Math.sin(q * 5);
+      const far = (q) => (15.5 + 3 * Math.sin(q * 2.3)) * k;
+      const add = (x0, y0, x1, y1, a, sag) => {
+        const m = Math.max(1, Math.ceil(hypot2(x1 - x0, y1 - y0)));
+        for (let q = 0; q <= m; q++) {
+          const p = q / m;
+          st.web.push({ x: lerp(x0, x1, p), y: lerp(y0, y1, p) + sag * 4 * p * (1 - p), a, d: a < 0.4 && hash2(q, x0 | 0, 863) > 0.8, ph: hash2(q, y0 | 0, 5) * 40 });
+        }
+      };
+      for (let q = 0; q < S; q++) add(cx, cy, cx + Math.cos(ang(q)) * far(q), cy + Math.sin(ang(q)) * far(q), 0.26, 0);
+      for (let m = 2; m < 9; m++) for (let q = 0; q < S; q++) {
+        const r0 = (m / 9) * far(q) * 0.96;
+        const r1 = (m / 9) * far((q + 1) % S) * 0.96;
+        add(cx + Math.cos(ang(q)) * r0, cy + Math.sin(ang(q)) * r0, cx + Math.cos(ang(q + 1)) * r1, cy + Math.sin(ang(q + 1)) * r1, 0.15, 0.035 * r0);
       }
-      st.reeds.sort((a, b) => b.h - a.h);
-      st.m = motes(st, 36, { vx: 0.8, vy: -0.3, y0: 0.4, a: 0.9, blink: 1.4, colours: [[200, 255, 120], [120, 255, 200], [255, 236, 150]] });
+      st.dust = dust(st, 200);
     },
     under(st, t, dt) {
+      sunTick(st, t);
       drawBase(st);
       twinkle(st, t);
-      // glints on the water, longer and brighter under the moon
-      for (let j = st.hy + 1; j < st.rows; j++) {
-        const d = (j - st.hy) / (st.rows - st.hy);
-        for (let i = 0; i < st.cols; i++) {
-          const n = vnoise((i / R.u) * (0.11 + 0.02 / (d + 0.1)), j * 0.9 - t * 0.5, 71 + (j & 7));
-          const path = Math.exp(-sq((i - st.mx) / ((7 + 26 * d) * R.u)));
-          const a = smooth(0.66 - 0.2 * path, 0.9, n) * (0.24 + 0.7 * path);
-          if (a > 0.02) paint(i, j, path > 0.35 ? LAKE_HI : LAKE, a);
+      const k = st.k;
+      const W = st.cols;
+      const H = st.rows;
+      const hy = st.hy;
+      sunRays(st, t, MARSH_GOLD, MARSH_HI, 0.26);
+      halo(st.sun.x, st.sun.y, 12 * k, MARSH_HI, 0.35 + 0.05 * Math.sin(t));
+      // the sun's road on the water, and long lazy ripples
+      for (let j = hy + 1; j < H; j++) {
+        const d = (j - hy) / (H - hy);
+        const w = (5 + 17 * d) * k;
+        for (let i = 0; i < W; i++) {
+          const x = (i - st.sun.x) / w;
+          const path = Math.exp(-x * x);
+          const n = vnoise((i / R.u) * (0.05 + 0.03 / (d + 0.15)) + 9, (j / R.u) * 0.8 - t * 0.45 + 40, 865);
+          const a = smooth(0.72 - 0.34 * path, 0.95 - 0.2 * path, n) * (0.16 + 0.8 * path);
+          if (a > 0.02) paint(i, j, path > 0.3 ? (n > 0.75 ? MARSH_HI : MARSH_GOLD) : MARSH_MIST, a);
         }
+      }
+      driftMist(st, dt, MARSH_MIST);
+      for (const p of st.pads3) {
+        const l = Math.exp(-sq((p.x - st.sun.x) / (70 * k)));
+        const y = p.y + Math.sin(t * 0.5 + p.x) * 0.25 * k;
+        disc(p.x, y, p.r, p.r * 0.26, mixInto(LW_A, REED_DARK, REED_GREEN, 0.45 + 0.4 * l), 1);
+        seg(p.x - p.r * 0.8, y - p.r * 0.2, p.x + p.r * 0.6, y - p.r * 0.22, 0.4, 0.4, MARSH_GOLD, MARSH_GOLD, 0.35 + 0.5 * l);
+        if (p.f) for (let q = -2; q <= 2; q++) seg(p.x + q * 0.4 * k, y - 0.8 * k, p.x + q * 1.1 * k, y - (3.4 - Math.abs(q) * 0.7) * k, 0.55 * k, 0.4, LILY_PINK, MARSH_HI, 1);
       }
       for (const r of st.reeds) {
-        const lean = (r.lean + Math.sin(t * 0.6 + r.ph * 0.5 + r.x * 0.01) * 0.09) * r.h;
-        blade(r.x, st.rows + 1, r.h, lean, r.w, REED_ROOT, r.c, 1, 5);
-        if (r.tail) {
-          const x = TIP.x;
-          const y = TIP.y;
-          seg(x, y, x + lean * 0.05, y - 6 * R.u, 1.15 * R.u, 1.05 * R.u, CATTAIL_LO, CATTAIL_HI, 1);
-          seg(x + lean * 0.05, y - 6 * R.u, x + lean * 0.08, y - 9 * R.u, 0.3, 0.3, CATTAIL_HI, CATTAIL_HI, 1);
-        }
+        const l = Math.exp(-sq((r.x - st.sun.x) / (52 * k)));
+        reed(r, r.x, H, (r.lean + Math.sin(t * 0.6 + r.ph * 0.5 + r.x * 0.01) * 0.07) * r.h, 0.16 + 0.8 * l, 1);
       }
-      drawMotes(st, st.m, t, dt);
+      const sw = Math.sin(t * 0.7) * 0.5 * k;
+      for (const p of st.web) {
+        const tw = p.d ? 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.3 + p.ph), 4) : p.a;
+        paint(p.x + sw * 0.4, p.y + sw * 0.2, p.d ? MARSH_HI : MARSH_MIST, tw);
+      }
+      drawDust(st, st.dust, t, dt, MARSH_HI);
+    },
+    over(st, t) {
+      sunRays(st, t, MARSH_GOLD, MARSH_HI, 0.1, true);
+      for (const r of st.near) reed(r, r.x, st.rows, (r.lean * 0.7 + Math.sin(t * 0.5 + r.ph) * 0.05) * r.h, 0.03, 1);
     },
   },
 
-  // a pond in the rain, seen from above: big pads, duckweed, rings everywhere
+  // a jungle pool in warm rain at night: moonlight dripping through the canopy onto
+  // giant lily trays, every drop opening a ring of silver
   frogs: {
     init(st) {
       const W = st.cols;
       const H = st.rows;
       const u = R.u;
-      scatterPads(st, Math.round((W * H) / (u * u) / 420), 5, 13);
+      const k = (st.k = H / 100);
+      const kx = Math.min(k, W / 150);
+      const X = (x) => W * 0.5 + x * kx;
+      const half = W / kx / 2;
+      const pads = (st.pads = []);
+      const put = (x, y, r, big) => {
+        if (pads.some((p) => Math.hypot(p.x - X(x), p.y - y * k) < (p.r + r * k) * 1.02)) return false;
+        pads.push({ x: X(x), y: y * k, r: r * k, notch: rand(0, TAU), seed: (Math.random() * 1e6) | 0, big });
+        return true;
+      };
+      put(-half + 20, 78, 25, true);
+      put(half - 20, 24, 21, true);
+      put(half - 42, 82, 15, true);
+      put(-half + 40, 16, 13, true);
+      for (let q = 0; q < 260 && pads.length < 26; q++) {
+        const x = rand(-half, half);
+        const y = rand(0, 100);
+        if (Math.random() < 1.25 * Math.exp(-sq(x / 34) - sq((y - 50) / 30))) continue;
+        put(x, y, rand(2.6, 7));
+      }
       bake(st, () => {
-        halo(W * 0.1, H * 0.1, 80 * u, [10, 74, 60], 0.42);
-        halo(W * 0.95, H * 0.9, 90 * u, [8, 60, 84], 0.42);
-        // duckweed in drifting rafts
-        for (let j = 0; j < H; j += 1) for (let i = 0; i < W; i += 1) {
-          const n = vnoise((i / u) * 0.05, (j / u) * 0.05, 5) * 0.7 + vnoise((i / u) * 0.2, (j / u) * 0.2, 6) * 0.3;
-          const h = hash2(i, j, 8);
-          if (n > 0.62 && h > 0.86 - (n - 0.62)) lay(i, j, mix([22, 92, 48], [120, 210, 96], hash2(i, j, 9)), 0.85);
+        halo(X(-20), 26 * k, 90 * k, [8, 78, 74], 0.62);
+        halo(X(34), 70 * k, 80 * k, [6, 48, 70], 0.55);
+        // duckweed gathered along the current
+        for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+          const x = i / k;
+          const y = j / k;
+          const n = 0.7 * vnoise(x * 0.035 + y * 0.02 + 9, y * 0.06 + 9, 871) + 0.3 * vnoise(x * 0.16, y * 0.16, 872);
+          const h = hash2(i, j, 873);
+          const c2 = vnoise(x * 0.55 + 9, y * 0.55 + 9, 876);
+          if (n > 0.58 && c2 > 0.86 - (n - 0.58) * 1.5 && h > 0.12) lay(i, j, mix([14, 74, 44], [92, 176, 78], clamp((c2 - 0.55) * 2 + 0.3 * hash2(i, j, 874), 0, 1)), 0.95);
         }
-        for (const p of st.pads) lilyPad(p.x, p.y, p.r, p.notch, p.seed, p.tone * 0.55);
-        for (const p of st.pads) if (Math.random() < 0.3) lotus(p.x - Math.cos(p.notch) * p.r * 0.35, p.y - Math.sin(p.notch) * p.r * 0.35, rand(2.6, 3.6) * u, rand(0, TAU), pick(PETAL_SETS));
+        // shade under everything that floats
+        for (const p of pads) disc(p.x + 1.4 * k, p.y + 2 * k, p.r * 1.04, p.r * 1.04, JUNGLE_INK, 0.75);
+        for (const p of pads) {
+          const l = clamp(0.62 + 0.75 * Math.exp(-sq((p.x - X(-10)) / (62 * k)) - sq((p.y - 34 * k) / (52 * k))), 0, 1.3);
+          if (p.big) victoria(p.x, p.y, p.r, p.notch, p.seed, l);
+          else pondPad(p.x, p.y, p.r, p.notch, p.seed, PAD_TONES[p.seed % 7 === 0 ? 2 : p.seed & 1], l * 0.95);
+        }
+        const set = [[[150, 60, 150], [255, 214, 246], [255, 210, 90]], [[150, 160, 190], [250, 255, 250], [255, 214, 96]]];
+        waterLily(X(-half + 47), 62 * k, 6.4 * k, 0.4, set[1]);
+        waterLily(X(half - 46), 38 * k, 5.6 * k, 1.1, set[0]);
+        waterLily(X(half - 26), 62 * k, 5 * k, 0.2, set[0]);
+        for (const p of pads) if (!p.big && p.r > 5 * k && p.seed % 3 === 0) waterLily(p.x, p.y, 3.6 * k, p.notch, set[p.seed & 1]);
+      });
+      bakeTop(st, () => {
+        // leaves close to the eye, framing the pool
+        const C = [[[2, 12, 14], [44, 128, 92]], [[2, 9, 14], [30, 96, 96]], [[3, 14, 10], [86, 150, 74]]];
+        for (const [x, y, len, a, c, l] of [
+          [-half - 9, 34, 34, -0.42, 1, 0.75], [-half - 6, -6, 40, 0.62, 0, 0.95], [-half + 12, -12, 30, 1.25, 2, 0.85],
+          [half + 8, 104, 40, -2.45, 0, 0.8], [half + 10, 70, 32, -2.98, 1, 0.65], [half - 20, 112, 30, -1.85, 2, 0.7],
+          [half + 6, -8, 26, 2.3, 1, 0.8],
+        ]) monstera(X(x), y * k, len * k, a, C[c], l);
       });
       st.drops = [];
+      st.glow = motes(st, 30, { vx: 0.5, vy: -0.4, a: 0.9, blink: 1.3, colours: [[206, 255, 120], [150, 255, 190]] });
     },
     under(st, t, dt) {
       drawBase(st);
-      rings(st, t, dt, 9, 6, RAIN_RING, 0.42);
+      const k = st.k;
+      dappleTick(st, t, 17 * k / R.u, 0.48, 0.72, 875);
+      // the moon in pieces on the black water; softer on the leaves
+      const B = st.base;
+      const inv = 1 / R.u;
+      for (let j = 0, q = 0; j < st.rows; j++) for (let i = 0; i < st.cols; i++, q++) {
+        const d = dappleAt(st, i, j);
+        if (d < 0.05) continue;
+        const b = B[q * 3 + 1];
+        if (b > 52) {
+          paint(i, j, JUNGLE_MOON, d * 0.13);
+          continue;
+        }
+        const n = caustics(i * inv * 0.085, j * inv * 0.2, t * 0.8, 877);
+        const a = d * (0.06 + 0.26 * n * n);
+        if (a > 0.02) paint(i, j, n > 0.6 ? JUNGLE_HI : JUNGLE_MOON, a);
+      }
+      rings(st, t, dt, 11, 8, RAIN_RING, 0.4);
+      // the frogs' shadows
+      for (const e of entities) {
+        if (e.A.id !== "frogs") continue;
+        const z = (scaleFor(e) * R.cell) / R.cell;
+        const p = spritePoint(e, -1, 0);
+        disc(p.x / R.cell + 1.3 * z, p.y / R.cell + 1.9 * z, 4.6 * z, 4.6 * z, JUNGLE_INK, 0.4 * e.fade);
+      }
+      drawMotes(st, st.glow, t, dt);
     },
     over(st, t, dt) {
+      drawTop(st);
       // a few drops falling past the eye
-      if (Math.random() < dt * 14) st.drops.push({ x: rand(0, st.cols), y: rand(-0.1, 0.9) * st.rows, l: 0 });
+      if (Math.random() < dt * 16) st.drops.push({ x: rand(0, st.cols), y: rand(-0.1, 0.9) * st.rows, l: 0 });
       for (let q = st.drops.length - 1; q >= 0; q--) {
         const d = st.drops[q];
         d.l += dt * 3.4;
@@ -8335,74 +9378,133 @@ const SCENES = {
           st.drops.splice(q, 1);
           continue;
         }
-        const s = d.l * 12 * R.u;
-        seg(d.x - s * 0.18, d.y + s, d.x - s * 0.18 - 0.5 * R.u, d.y + s + 3 * R.u * (1 - d.l), 0.4, 0.4, RAIN_RING, WHITE, 0.4 * (1 - d.l));
+        const s = d.l * 14 * R.u;
+        seg(d.x - s * 0.18, d.y + s, d.x - s * 0.18 - 0.6 * R.u, d.y + s + 3.6 * R.u * (1 - d.l), 0.4, 0.4, RAIN_RING, WHITE, 0.45 * (1 - d.l));
       }
     },
   },
 
-  // a woodblock print: a huge red sun, mountains fading into mist, pines, a calm sea
+  // winter morning, after an old woodblock print: a vermilion sun, a white mountain
+  // in the mist, snow on the pines and not a sound
   cranes: {
     init(st) {
       const W = st.cols;
       const H = st.rows;
       const u = R.u;
-      starfield(st, 0.4, 0.5);
-      const hy = Math.round(H * 0.86);
-      st.hy = hy;
-      const sx = (st.sx = W * 0.7);
-      const sy = H * 0.56;
-      const sr = (st.sr = Math.min(H * 0.2, 21 * u));
+      const k = (st.k = H / 100);
+      const kx = Math.min(k, W / 150);
+      const X = (x) => W * 0.5 + x * kx;
+      const hy = (st.hy = Math.round(H * 0.83));
+      starfield(st, 0.4, 0.45);
+      const sx = (st.sx = X(24));
+      const sy = 43 * k;
+      const sr = (st.sr = 23 * k);
       bake(st, () => {
-        halo(sx, sy, sr * 4, [170, 34, 60], 0.32, 0.8);
-        halo(sx, sy, sr * 1.7, [255, 70, 60], 0.4);
-        for (let j = Math.floor(sy - sr); j <= sy + sr; j++) {
+        halo(sx, sy + 6 * k, 118 * k, [104, 18, 52], 0.85, 0.75);
+        halo(sx, sy, 60 * k, [232, 48, 52], 0.5);
+        halo(W * 0.5, hy, W * 0.75, [46, 44, 120], 0.6, 0.3);
+        for (let j = Math.floor(sy - sr); j <= sy + sr; j++) for (let i = Math.floor(sx - sr); i <= sx + sr; i++) {
+          const d = hypot2(i + 0.5 - sx, j + 0.5 - sy) / sr;
+          if (d > 1) continue;
           const p = (j - (sy - sr)) / (2 * sr);
-          // thin bands of cloud cut through the lower half
-          if (p > 0.55 && (p * 13) % 1 < (p - 0.5) * 0.9) continue;
-          const w = Math.sqrt(Math.max(0, sr * sr - sq(j + 0.5 - sy)));
-          for (let i = Math.floor(sx - w); i < sx + w; i++) lay(i, j, mixInto(SEG_C, [255, 176, 92], [240, 38, 62], smooth(0, 0.85, p)), 1);
+          const n = vnoise(i * 0.05 + 9, j * 0.35 + 9, 881);
+          lay(i, j, mixInto(SEG_C, [255, 128, 74], [226, 26, 50], clamp(p * 1.05 + 0.16 * (n - 0.5), 0, 1)), 1);
         }
-        land(crest(W, hy + 2, 26 * u, 0.022, 81), [84, 34, 84], [30, 14, 52], 22 * u, [236, 106, 130], 0.55, 0.1, 3);
-        land(crest(W, hy + 4, 18 * u, 0.034, 87), [46, 26, 82], [18, 14, 48], 16 * u, [168, 92, 176], 0.5, 0.16, 6);
-        land(crest(W, hy + 3, 9 * u, 0.05, 93), [22, 20, 62], [10, 12, 34], 9 * u, [98, 84, 190], 0.5, 0.2, 9);
-        for (let q = 0; q < 16; q++) {
-          const x = (q < 9 ? rand(0, 0.34) : rand(0.88, 1)) * W;
-          fir(x, hy + 1, rand(7, 15) * u, [12, 11, 38], [98, 84, 190], 0.35);
+        // the mountain: a long concave slope, snow running down its gullies
+        const px = X(-33);
+        const top = 31;
+        for (let i = 0; i < W; i++) {
+          const x = (i - px) / k;
+          const ax = Math.abs(x);
+          const y0 = top + (ax < 4.5 ? 0.9 * Math.sin(x * 1.7) : 0) + 60 * (1 - Math.exp(-Math.max(0, ax - 3.6) / 36)) + 0.8 * vnoise(x * 0.5 + 90, 1, 883);
+          for (let j = Math.max(0, Math.floor(y0 * k)); j < hy; j++) {
+            const y = j / k - top;
+            // ridges fan out from the summit
+            const fan = x / (y + 5);
+            const g = vnoise(fan * 6.5 + 60, y * 0.05 + 9, 885) * 0.65 + vnoise(fan * 17 + 60, y * 0.12 + 9, 886) * 0.35;
+            const lit = clamp(0.5 + fan * 0.42 + (g - vnoise((fan - 0.12) * 6.5 + 60, y * 0.05 + 9, 885)) * 2.4, 0, 1);
+            const snow = smooth(-2.5, 2.5, 15 + 26 * (g - 0.32) - y);
+            const rock = mix([18, 18, 58], [112, 62, 116], lit);
+            const sn = mix([92, 100, 176], [255, 226, 222], lit);
+            mixInto(SEG_C, rock, sn, snow);
+            // the foot melts into rosy mist
+            mixInto(SEG_C, SEG_C, [126, 60, 104], smooth(14, 52, y) * 0.75);
+            lay(i, j, SEG_C, 1);
+          }
         }
-        // the sea
-        for (let j = hy; j < H; j++) for (let i = 0; i < W; i++) lay(i, j, mixInto(SEG_C, [26, 16, 52], [4, 5, 16], (j - hy) / (H - hy)), 1);
-        // a gnarled pine reaching in from the side
-        const bark = [26, 16, 34];
-        const pad = (x, y, w) => {
-          for (let k = 0; k < 3; k++) disc(x + (k - 1) * w * 0.55, y - (k === 1 ? w * 0.18 : 0), w * 0.62, w * 0.26, [12, 46, 52], 1, [64, 158, 126]);
-        };
-        seg(-2, H * 0.36, 15 * u, H * 0.3, 2.3 * u, 1.5 * u, bark, [58, 36, 58], 1);
-        seg(15 * u, H * 0.3, 26 * u, H * 0.335, 1.5 * u, 0.9 * u, [58, 36, 58], bark, 1);
-        seg(26 * u, H * 0.335, 38 * u, H * 0.31, 0.9 * u, 0.4 * u, bark, [58, 36, 58], 1);
-        seg(9 * u, H * 0.32, 16 * u, H * 0.23, 1.1 * u, 0.5 * u, bark, [58, 36, 58], 1);
-        pad(17 * u, H * 0.225, 9 * u);
-        pad(6 * u, H * 0.285, 8 * u);
-        pad(28 * u, H * 0.315, 7.5 * u);
-        pad(39 * u, H * 0.295, 6.5 * u);
+        screenCloud(X(-40), 58 * k, 30 * k, 2.7 * k, [214, 120, 140], [255, 214, 190], 0.85);
+        screenCloud(X(30), 54 * k, 25 * k, 2.5 * k, [232, 116, 120], [255, 226, 190], 0.88);
+        screenCloud(X(66), 34 * k, 20 * k, 2.1 * k, [150, 56, 92], [240, 150, 140], 0.7);
+        screenCloud(X(-4), 27 * k, 15 * k, 1.7 * k, [118, 44, 88], [226, 128, 134], 0.6);
+        // wooded hills, each darker and sharper than the last
+        for (let l = 0; l < 3; l++) {
+          const r = crest(W, hy + (1 - l) * k, (15 - l * 4) * k, 0.02 + 0.011 * l, 887 + l);
+          const C = [[[112, 62, 122], [170, 84, 120]], [[58, 44, 108], [124, 70, 120]], [[22, 26, 72], [62, 50, 104]]][l];
+          for (let i = 0; i < W; i++) {
+            const x = i / k;
+            const f = 0.3 - l * 0.07;
+            const p = (x * f) % 1;
+            const hh = hash2(Math.floor(x * f), l, 889);
+            const tree = (1 - Math.abs(p - 0.5) * 2) * (1.4 + 5 * hh) * (0.7 + 0.35 * l);
+            const y0 = r[i] - tree * k;
+            for (let j = Math.max(0, Math.floor(y0)); j < hy; j++) {
+              const d = (j - y0) / k;
+              const mist = smooth(0, 1, 1 - (hy - j) / (11 * k));
+              mixInto(SEG_C, C[0], C[1], mist);
+              // snow lying on the branches
+              const lean = (p - 0.5) * 2;
+              const s = d < 1.1 ? 0.8 : tree > 1.2 && d < 6 ? 0.5 * smooth(0.55, 0.2, ((d * 0.62 + hh + Math.abs(lean) * 0.5) % 1)) * (lean > 0 ? 1 : 0.4) : 0;
+              if (s > 0.02) mixInto(SEG_C, SEG_C, mixInto(BL_A, SNOW_SHADE, SNOW, lean > 0 ? 0.9 : 0.4), s * (0.95 - 0.12 * l) * (1 - mist * 0.6));
+              lay(i, j, SEG_C, 1);
+            }
+          }
+        }
+        mirror(hy, 0.72, 1.15, 1.6, 3, 4, 14);
+        for (let i = 0; i < W; i++) lum(i, hy, SUN_HI, 0.3 * Math.exp(-sq((i - sx) / (44 * k))));
+        // the near bank under snow, a few dry stems
+        const b = crest(W, H + 3 * k, 13 * k, 0.03, 891);
+        for (let i = 0; i < W; i++) {
+          const e = Math.abs(i - W * 0.5) / (W * 0.5);
+          const y0 = b[i] + (1 - smooth(0.35, 0.95, e)) * 13 * k;
+          for (let j = Math.max(0, Math.floor(y0)); j < H; j++) lay(i, j, mixInto(SEG_C, [206, 206, 240], [40, 44, 104], clamp((j - y0) / (8 * k) + 0.25 * vnoise(i * 0.12, j * 0.3, 893), 0, 1)), 1);
+        }
+        for (let q = 0; q < 34; q++) {
+          const x = (q & 1 ? 1 : -1) * rand(0.72, 1) * W * 0.5 + W * 0.5;
+          blade(x, H - rand(0, 5) * k, rand(5, 13) * k, rand(-5, 5) * k, 0.4, [46, 26, 44], [206, 142, 116], 1);
+        }
       });
+      bakeTop(st, () => {
+        const half = W / kx / 2;
+        const bark = [22, 12, 28];
+        const barkHi = [96, 56, 78];
+        const limb = (pts) => {
+          for (let q = 1; q < pts.length; q++) {
+            const [x0, y0, w0] = pts[q - 1];
+            const [x1, y1, w1] = pts[q];
+            seg(X(x0), y0 * k, X(x1), y1 * k, w0 * k, w1 * k, bark, bark, 1);
+            seg(X(x0), (y0 + w0 * 0.45) * k, X(x1), (y1 + w1 * 0.45) * k, w0 * 0.4 * k, w1 * 0.4 * k, bark, barkHi, 1);
+            seg(X(x0), (y0 - w0 * 0.85) * k, X(x1), (y1 - w1 * 0.85) * k, w0 * 0.38 * k, w1 * 0.42 * k, SNOW_SHADE, SNOW, 1);
+          }
+        };
+        const L = -half;
+        limb([[L - 4, 34, 3.2], [L + 9, 25, 2.5], [L + 20, 25, 1.8], [L + 31, 19, 1.2], [L + 43, 20, 0.7]]);
+        limb([[L + 9, 25, 1.8], [L + 15, 14, 1.2], [L + 25, 9, 0.6]]);
+        limb([[L + 20, 25, 1.2], [L + 29, 32, 0.7], [L + 37, 33, 0.5]]);
+        for (const [x, y, r] of [[4, 21, 8], [17, 10, 8.5], [27, 6.5, 6.5], [24, 17.5, 7], [35, 16, 7.5], [45, 18.5, 6], [30, 29.5, 6], [38, 31, 5.2], [10, 33, 6]]) snowPine(X(L + x), y * k, r * k, 0.45 + x / 80);
+      });
+      st.snow = motes(st, 190, { vx: -1.6, vy: 3.4, sway: 1.1, a: 0.85, blink: 0.5, colours: [SNOW, [206, 214, 255], [255, 226, 226]] });
       st.mist = [];
-      for (let q = 0; q < 7; q++) st.mist.push({ x: rand(0, W), y: hy - rand(1, 20) * u, w: rand(28, 60) * u, h: rand(1.2, 2.6) * u, v: rand(0.5, 1.4), a: rand(0.12, 0.26) });
+      for (let q = 0; q < 6; q++) st.mist.push({ x: rand(0, W), y: hy - rand(0, 13) * k, w: rand(28, 60) * k, h: rand(1.4, 3) * k, v: rand(0.4, 1.2), a: rand(0.1, 0.2) });
     },
     under(st, t, dt) {
-      twinkle(st, t);
       drawBase(st);
-      driftMist(st, dt, DAWN_MIST);
-      // the sun's path on the sea
-      for (let j = st.hy; j < st.rows; j++) {
-        const d = (j - st.hy) / (st.rows - st.hy);
-        for (let i = 0; i < st.cols; i++) {
-          const path = Math.exp(-sq((i - st.sx) / (st.sr * (0.7 + 0.7 * d))));
-          const n = vnoise((i / R.u) * 0.13, j * 0.9 - t * 0.55, 71 + (j & 7));
-          const a = smooth(0.72 - 0.3 * path, 0.92, n) * (0.16 + 0.85 * path);
-          if (a > 0.02) paint(i, j, path > 0.3 ? SUN_PATH : SEA_GLINT, a);
-        }
-      }
+      twinkle(st, t);
+      driftMist(st, dt, SUN_HI);
+      waterGlints(st, t, st.hy, st.sx, st.sr * 0.5, st.sr * 1.15, SUN_RED, SUN_HI, DUSK_BLUE, 895);
+    },
+    over(st, t, dt) {
+      drawTop(st);
+      drawMotes(st, st.snow, t, dt || 1 / 60);
     },
   },
 
@@ -8413,8 +9515,9 @@ const SCENES = {
       const W = st.cols;
       const H = st.rows;
       const u = R.u;
-      const k = Math.min(H / 100, W / 150);
-      const X = (x) => W * 0.5 + x * k;
+      const k = H / 100;
+      const kx = Math.min(k, W / 150);
+      const X = (x) => W * 0.5 + x * kx;
       sunInit(st, X(20), -10 * k, 92 * k, 0.95, 701);
       // the wall: steep on the left, falling away to a bed of coral
       const top = (x) => 30 + 62 * smooth(-74, -14, x) + 7 * (vnoise(x * 0.11 + 40, 2, 703) - 0.5) * 2 - 12 * smooth(34, 84, x);
@@ -8430,7 +9533,7 @@ const SCENES = {
         }
         SOLID = 90;
         for (let i = 0; i < W; i++) {
-          const x = (i - W * 0.5) / k;
+          const x = (i - W * 0.5) / kx;
           const y0 = top(x) * k;
           for (let j = Math.max(0, Math.floor(y0)); j < H; j++) crust(st, i, j, REEF_ROCK, 707, 0.26 - 0.3 * clamp((j - y0) / (34 * k), 0, 1));
         }
@@ -8490,16 +9593,70 @@ const SCENES = {
     },
   },
 
-  // a forest at night seen from above, with a river winding through it.
-  // Tap a tree and it catches fire, and the fire spreads from crown to crown.
+  // the old forest by moonlight, seen from the sky: a river of tarnished silver, fog
+  // caught in the treetops, and a ring of stones where a blue fire never goes out
   dragons: {
     init(st) {
       makeForest(st);
+      st.embers = [];
     },
     under(st, t, dt) {
       drawBase(st);
       drawRiver(st, t);
+      const k = st.k;
+      const W = st.cols;
+      // the cold fire on the altar, breathing over the stones around it
+      const c = st.ring;
+      const f = 0.8 + 0.12 * Math.sin(t * 2.3) + 0.08 * Math.sin(t * 5.9);
+      halo(c.x, c.y, c.r * 1.7, RUNE, 0.34 * f);
+      halo(c.x, c.y, c.r * 0.6, RUNE_HI, 0.5 * f);
+      for (let q = 0; q < 26; q++) {
+        const p = (t * 0.7 + hash2(q, 3, 5)) % 1;
+        const a = hash2(q, 4, 5) * TAU + t * 0.6;
+        const r = (1 - p) * 1.9 * k;
+        paint(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r - p * 3.4 * k, p < 0.4 ? RUNE_HI : RUNE, 1 - p);
+      }
+      for (const s of c.stones) if (Math.sin(t * 0.7 - s.a * 2) > 0.2) paint(s.x, s.y, RUNE_HI, 0.75 * Math.sin(t * 0.7 - s.a * 2));
       for (const tr of st.trees) if (tr.at >= 0) drawCrown(st, tr, t, dt);
+      // the dragons' shadows sliding over the canopy
+      for (const e of entities) {
+        if (e.A.id !== "dragons") continue;
+        const z = scaleFor(e);
+        const ox = 7 * z;
+        const oy = 10 * z;
+        const at = (u, v) => {
+          const p = spritePoint(e, u, v, DRAGON_PT);
+          p.x = p.x / R.cell + ox;
+          p.y = p.y / R.cell + oy;
+          return p;
+        };
+        const a = 0.42 * e.fade;
+        let p = at(11, 0);
+        let px = p.x;
+        let py = p.y;
+        for (let q = 1; q < 9; q++) {
+          p = at(11 - q * 3.4, 0);
+          const w = [0.9, 0.9, 1.7, 2.2, 1.9, 1.2, 0.9, 0.7, 0.5][q] * z;
+          seg(px, py, p.x, p.y, w, w, WOOD_SHADE, WOOD_SHADE, a);
+          px = p.x;
+          py = p.y;
+        }
+        const sp = 11 * (0.4 + 0.6 * Math.abs(e.spread ?? 1));
+        for (const s of [-1, 1]) for (let q = 1; q < 7; q++) {
+          p = at(1.5 - q * 0.45, (s * sp * q) / 7);
+          disc(p.x, p.y, (4.4 - q * 0.4) * z, (4.4 - q * 0.4) * z, WOOD_SHADE, a * 0.62);
+        }
+      }
+      // fog drifting between the crowns; it thins out over the fire
+      dappleTick(st, t * 1.6, 30 * k / R.u, 0.47, 0.82, 979);
+      for (let j = 0; j < st.rows; j++) for (let i = 0; i < W; i++) {
+        const d = dappleAt(st, i, j);
+        if (d < 0.05) continue;
+        const own = st.own[j * W + i];
+        const h = own >= 0 ? st.trees[own].r / (5.6 * R.u) : 0; // tall trees stand clear of it
+        const a = d * d * (0.36 - 0.24 * h);
+        if (a > 0.02) paint(i, j, MOON_FOG, a);
+      }
     },
   },
 
@@ -8514,10 +9671,12 @@ const SCENES = {
       const k = Math.min(H / 100, W / 150);
       const mx = W * 0.5 + 24 * k;
       const my = H - 67 * k;
-      const mr = 24 * k;
+      const mr = 28 * k;
+      sunInit(st, mx, my, 86 * k, 9, 985, true);
       st.moon = { x: mx, y: my, r: mr };
       st.windows = [];
       bake(st, () => {
+        MASK = st.mask;
         // torn clouds, violet far from the moon and red around it
         for (let j = 0; j < H; j++) {
           for (let i = 0; i < W; i++) {
@@ -8530,7 +9689,7 @@ const SCENES = {
           }
         }
         halo(W * 0.5 - 28 * k, H - 24 * k, 62 * k, [150, 16, 26], 0.34, 0.5);
-        moon(mx, my, mr, [250, 44, 34], [150, 10, 20], [200, 14, 24], 0.2);
+        moon(mx, my, mr, [255, 62, 40], [150, 10, 20], [214, 18, 26], 0.34);
         // old scars and stains over the disc, darker toward one side
         for (let j = Math.floor(my - mr); j <= my + mr; j++) for (let i = Math.floor(mx - mr); i <= mx + mr; i++) {
           const dx = (i + 0.5 - mx) / mr;
@@ -8542,7 +9701,10 @@ const SCENES = {
           if (q > 0.9 && dy * 0.7 - dx * 0.5 > 0.2) lay(i, j, [255, 128, 92], 0.5);
         }
         halo(W * 0.5 + 74 * k, H + 2 * k, 46 * k, [92, 84, 120], 0.42, 0.8);
+        SOLID = 190;
         fortress(st, W * 0.5, H, k, W);
+        SOLID = 0;
+        MASK = null;
       });
       st.veil = { cols: W, mist: [] };
       for (let q = 0; q < 5; q++) st.veil.mist.push({ x: rand(0, W), y: my + rand(-0.75, 0.9) * mr, w: rand(20, 46) * u, h: rand(1.2, 3) * u, v: rand(0.7, 1.8), a: rand(0.5, 0.8) });
@@ -8580,6 +9742,8 @@ const SCENES = {
           for (let q = 2; q < P.length; q += 2) seg(P[q - 2], P[q - 1], P[q], P[q + 1], 0.6, 0.5, GORE_BOLT, GORE_BOLT, a * a * 0.9);
         }
       }
+      sunTick(st, t * 0.8);
+      sunRays(st, t, GORE_RAY, GORE_RAY_HI, 0.42);
       driftMist(st.veil, dt, GORE_VEIL);
       // the flock: tiny black wings
       const m = st.moon;
@@ -8612,9 +9776,10 @@ const SCENES = {
       const W = st.cols;
       const H = st.rows;
       const u = R.u;
-      const k = Math.min(H / 100, W / 150);
+      const k = H / 100;
+      const kx = Math.min(k, W / 150);
       st.k = k;
-      const X = (x) => W * 0.5 + x * k;
+      const X = (x) => W * 0.5 + x * kx;
       sunInit(st, X(-6), -26 * k, 118 * k, 0.8, 711);
       bake(st, () => {
         MASK = st.mask;
@@ -8625,7 +9790,7 @@ const SCENES = {
           SOLID = l ? 110 : 40;
           const r = crest(W, H + (l ? 6 : -1) * k, (l ? 26 : 34) * k, l ? 0.021 : 0.014, 713 + l);
           for (let i = 0; i < W; i++) {
-            const x = (i - W * 0.5) / k;
+            const x = (i - W * 0.5) / kx;
             const y0 = r[i] + (l ? 14 * Math.exp(-sq((x + 8) / 30)) : 4) * k;
             for (let j = Math.max(0, Math.floor(y0)); j < H; j++) crust(st, i, j, l ? DEEP_ROCK : FAR_ROCK, 715 + l, 0.2 - 0.3 * clamp((j - y0) / (18 * k), 0, 1), l ? 1 : 0.5);
           }
@@ -8695,9 +9860,10 @@ const SCENES = {
       const W = st.cols;
       const H = st.rows;
       const u = R.u;
-      const k = Math.min(H / 100, W / 150);
+      const k = H / 100;
+      const kx = Math.min(k, W / 150);
       st.k = k;
-      const X = (x) => W * 0.5 + x * k;
+      const X = (x) => W * 0.5 + x * kx;
       sunInit(st, X(12), -9 * k, 98 * k, 0.5, 721);
       bake(st, () => {
         MASK = st.mask;
@@ -8706,7 +9872,7 @@ const SCENES = {
         // the far wall of the cave, soft with distance
         SOLID = 30;
         for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-          const x = (i - W * 0.5) / k;
+          const x = (i - W * 0.5) / kx;
           const open = 30 + 16 * (vnoise((j / k) * 0.06 + 20, 1, 723) - 0.5) * 2 + (j / k) * 0.12;
           if (Math.abs(x - 12) > open) crust(st, i, j, CAVE_FAR, 725, 0.1 + 0.2 * smooth(open + 26, open, Math.abs(x - 12)), 0.7);
         }
@@ -8720,7 +9886,7 @@ const SCENES = {
           for (let j = Math.floor((y1 - h) * k); j < Math.min(H, y1 * k); j++) {
             const y = (j / k - (y1 - h)) / h;
             for (let i = Math.max(0, Math.floor(X(px - w))); i < Math.min(W, X(px + w)); i++) {
-              const x = (i - W * 0.5) / k - px;
+              const x = (i - W * 0.5) / kx - px;
               const ax = Math.abs(x);
               const stair = ax < 5.4 && l < 5;
               const row = Math.floor(y * 3);
@@ -8749,7 +9915,7 @@ const SCENES = {
         const fx = -43;
         const fy = 78;
         for (let j = Math.floor((fy - 22) * k); j < H; j++) for (let i = Math.max(0, Math.floor(X(fx - 21))); i < X(fx + 21); i++) {
-          const x = (i - W * 0.5) / k - fx;
+          const x = (i - W * 0.5) / kx - fx;
           const y = j / k - fy;
           const q = Math.pow(Math.abs(x) / 18.5, 3) + Math.pow(Math.abs(y - 3) / 23, 3);
           if (q > 1 + 0.1 * (vnoise(x * 0.4 + 30, y * 0.4 + 30, 733) - 0.5)) continue;
@@ -8776,7 +9942,7 @@ const SCENES = {
         // the mouth of the cave, black against the light
         SOLID = 200;
         for (let i = 0; i < W; i++) {
-          const x = (i - W * 0.5) / k;
+          const x = (i - W * 0.5) / kx;
           const d = Math.abs(x - 12);
           const g = smooth(17, 34, d);
           const s = Math.pow(vnoise((i / u) * 0.2, 3, 5), 3.2) * 34 + vnoise((i / u) * 0.05, 9, 6) * 13;
@@ -8841,72 +10007,162 @@ const SCENES = {
     },
   },
 
-  // a tropical garden in the moonlight: great leaves, flowering vines, a violet moon
+  // a cloud forest gorge: water falling through three terraces, sun pouring in over
+  // the rim, a rainbow standing in the spray and flowers crowding every ledge
   hummingbird: {
     init(st) {
       const W = st.cols;
       const H = st.rows;
       const u = R.u;
-      starfield(st, 0.9, 0.7);
+      const k = (st.k = H / 100);
+      const kx = Math.min(k, W / 150);
+      const X = (x) => W * 0.5 + x * kx;
+      const half = W / kx / 2;
+      sunInit(st, X(-46), -24 * k, 124 * k, 0.95, 921);
+      // where the water runs: [centre, half width, top, bottom] of each fall
+      st.falls = [[18, 5.5, 13, 41], [14, 9, 43, 66], [20, 15, 68, 86]].map(([x, w, a, b]) => ({ x: X(x), w: w * k, y0: a * k, y1: b * k }));
+      st.pool = Math.round(86 * k);
       bake(st, () => {
-        moon(W * 0.25, H * 0.27, Math.min(H * 0.12, 13 * u), [246, 226, 255], [176, 130, 220], [140, 70, 200], 0.42);
-        halo(W * 0.8, H * 1.05, W * 0.45, [96, 24, 110], 0.5, 0.6);
-        halo(W * 0.1, H * 1.05, W * 0.4, [14, 84, 92], 0.6, 0.6);
-        // layers of leaves climbing out of both lower corners
-        const L = [
-          [[12, 34, 58], [44, 92, 128]],
-          [[8, 56, 60], [46, 156, 130]],
-          [[10, 78, 56], [104, 224, 130]],
-        ];
-        for (let k = 0; k < 3; k++) {
-          for (let q = 0; q < 13; q++) {
-            const right = q & 1;
-            const far = Math.random();
-            const x = (right ? W + 2 : -2) + (right ? -1 : 1) * far * W * (0.3 - k * 0.03);
-            const ang = -Math.PI / 2 + (right ? -1 : 1) * rand(-0.35, 0.95);
-            const len = rand(17, 36) * u * (1.05 - far * 0.55) * (1 - k * 0.12);
-            leaf(x, H + 3 * u, ang, len, len * rand(0.15, 0.24), L[k][0], L[k][1], 1);
+        MASK = st.mask;
+        halo(X(-30), -20 * k, 100 * k, [70, 160, 100], 0.6, 0.9);
+        halo(X(16), 34 * k, 60 * k, [70, 190, 170], 0.7, 1);
+        halo(X(10), 80 * k, 90 * k, [12, 84, 92], 0.6, 0.6);
+        // cliffs: far ones veiled in mist, then the gorge itself
+        for (let l = 0; l < 3; l++) {
+          SOLID = [24, 60, 110][l];
+          for (let j = 0; j < H; j++) {
+            const y = j / k;
+            for (let i = 0; i < W; i++) {
+              const x = (i - W * 0.5) / kx - 17;
+              const n = 7 * (vnoise(y * 0.07 + 20, l * 5 + (x < 0 ? 0 : 3), 923) - 0.5) + 4 * (vnoise(y * 0.28 + 20, l * 5 + (x < 0 ? 0 : 3), 924) - 0.5) + (Math.floor(y / 9 + l) % 2 ? 1.6 : 0);
+              const gap = [7, 12, 26][l] + n + [4, 10, 13][l] * smooth(12, 88, y) + (l === 2 ? 26 * smooth(62, 6, y) : [20, 14][l] * smooth(18, 2, y));
+              const top = [10, 8, 0][l] + 5 * vnoise(x * 0.12 + 40, l, 925);
+              if (Math.abs(x) < gap || y < top) continue;
+              const d = Math.abs(x) - gap;
+              crust(st, i, j, l === 0 ? [[26, 84, 84], [64, 146, 124], [176, 226, 170]] : l === 1 ? FALLS_FAR : FALLS_ROCK, 927 + l, 0.34 - 0.2 * clamp(d / 22, 0, 1), 0.8);
+            }
+          }
+          // trees and tree ferns clinging to the walls, one above the other
+          const list = [];
+          for (let q = 0; q < [150, 120, 95][l]; q++) list.push([rand(-half, half), rand(4, 92), rand(2.6, 5.4) * [0.8, 1.15, 1.7][l]]);
+          list.sort((a, b) => a[1] - b[1]);
+          for (const [x, y, r] of list) {
+            const at = Math.floor(y * k) * W + Math.floor(X(x));
+            if (st.mask[at] !== SOLID) continue;
+            const f = clamp(0.22 + 0.95 * st.sunF[at] - (l === 2 ? 0.12 : 0), 0.1, 1);
+            foliage(X(x), y * k, r * k, l === 0 ? [[24, 92, 88], [70, 160, 124], [190, 240, 170]] : l === 1 ? [[8, 48, 46], [36, 118, 78], [170, 226, 110]] : [[3, 20, 22], [18, 76, 50], [146, 206, 84]], f, q8(x, y));
+          }
+          // mist pooled behind each plane
+          if (l < 2) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+            const n = vnoise((i / k) * 0.03 + 7, (j / k) * 0.05 + 7, 931 + l);
+            lum(i, j, [70, 170, 160], (0.17 - 0.06 * l) * n * smooth(6, 60, j / k) * Math.exp(-sq((i - X(14)) / (62 * k))));
           }
         }
-        for (let q = 0; q < 9; q++) {
-          const right = q & 1;
-          const x = right ? W - rand(2, 46) * u : rand(2, 46) * u;
-          const s = pick(PETAL_SETS);
-          const y = H - rand(5, 24) * u * (1 - (right ? W - x : x) / (62 * u));
-          halo(x, y, 8 * u, s[0], 0.3);
-          bloom(x, y, rand(3, 4.6) * u, 5, rand(0, 6), s[0], s[1], s[2], 1, 0.86);
+        // rock shelves the falls break on
+        SOLID = 120;
+        for (const f of st.falls) for (let q = 0; q < 9; q++) {
+          const x = f.x + (q / 8 - 0.5) * f.w * 3;
+          boulder(x + rand(-1, 1) * k, f.y1 + rand(0, 2.2) * k, rand(2.6, 5) * k, rand(1.6, 3) * k, [6, 26, 28], [96, 140, 110], [[8, 58, 34], [140, 216, 90]], q + 933);
+        }
+        sunGrade(st, 0.3, 0.78);
+        // the pool
+        SOLID = 0;
+        for (let j = st.pool; j < H; j++) for (let i = 0; i < W; i++) {
+          const d = (j - st.pool) / (H - st.pool);
+          const e = Math.exp(-sq((i - X(18)) / (46 * k)));
+          lay(i, j, [mixInto(SEG_C, [10, 66, 72], [2, 18, 26], d)[0] + 40 * e * (1 - d), SEG_C[1] + 90 * e * (1 - d), SEG_C[2] + 84 * e * (1 - d)], 1);
+        }
+        MASK = null;
+      });
+      bakeTop(st, () => {
+        // the bank under our feet: fronds and flowers, sunlit on the left
+        const G = [[[3, 20, 22], [30, 104, 84]], [[4, 28, 20], [70, 170, 72]], [[4, 22, 14], [150, 220, 80]]];
+        for (let l = 0; l < 3; l++) for (let q = 0; q < 11; q++) {
+          const s = q & 1 ? 1 : -1;
+          const e = Math.random();
+          frond(X(s * (half + 5 - e * 30)), (103 + l * 2) * k, (34 - e * 12 - l * 4) * k, -Math.PI / 2 - s * rand(0.1, 0.85), -s * rand(0.5, 1.5), G[l], (s < 0 ? 1 : 0.62) * (0.7 + 0.15 * l));
+        }
+        for (const [x, y, s, d, l] of [[-half + 12, 66, 1, 1, 1], [-half + 24, 76, 0.85, -1, 1], [half - 10, 70, 1, -1, 0.75]]) heliconia(X(x), y * k, s * k, d, l);
+        const P = [[[196, 18, 92], [255, 150, 190], [110, 6, 50]], [[236, 92, 24], [255, 214, 110], [150, 20, 40]], [[150, 60, 206], [240, 190, 255], [70, 16, 110]], [[226, 214, 226], [255, 255, 250], [206, 30, 90]]];
+        for (const [x, y, r, c, l] of [[-half + 7, 84, 6, 0, 1], [-half + 20, 91, 5.4, 1, 1], [-half + 34, 95, 4.6, 3, 1], [-half + 4, 97, 5, 2, 0.9], [half - 7, 87, 6, 2, 0.85], [half - 20, 93, 5.2, 0, 0.85], [half - 34, 97, 4.4, 1, 0.85], [half - 3, 74, 4.4, 3, 0.8]]) hibiscus(X(x), y * k, r * k, rand(0, 1.2), P[c], l);
+        // leaves hanging in from the canopy
+        for (let q = 0; q < 13; q++) {
+          const s = q & 1 ? 1 : -1;
+          const e = Math.random();
+          frond(X(s * (half + 4 - e * 34)), -5 * k, (26 - e * 10) * k, Math.PI / 2 + s * rand(-0.2, 0.7), s * rand(-0.9, 0.5), G[q % 2], 0.6);
         }
       });
       st.vines = [];
-      const n = Math.round(W / u / 9);
+      const n = Math.round(W / k / 11);
       for (let q = 0; q < n; q++) {
         const x = (q + rand(0.1, 0.9)) / n;
         const edge = Math.abs(x - 0.5) * 2;
-        st.vines.push({ x: x * W, l: (5 + 34 * edge * edge * rand(0.5, 1)) * u, ph: rand(0, TAU), set: pick(PETAL_SETS), k: rand(0.5, 1) });
+        st.vines.push({ x: x * W, l: (5 + 34 * edge * edge * rand(0.5, 1)) * k, ph: rand(0, TAU), set: pick([PETAL_SETS[0], PETAL_SETS[1], PETAL_SETS[3]]), k: rand(0.5, 1) });
       }
-      st.m = motes(st, 60, { vx: 0.6, vy: 0.6, a: 0.8, colours: [[255, 224, 104], [255, 150, 220], [150, 255, 220]] });
+      st.spray = [];
+      for (let q = 0; q < 90; q++) st.spray.push({ f: q % 3, x: rand(-1, 1), v: rand(0.4, 1), ph: rand(0, 1) });
+      st.dust = dust(st, 220);
     },
     under(st, t, dt) {
-      twinkle(st, t);
+      sunTick(st, t);
       drawBase(st);
+      const k = st.k;
+      // falling water: long ropes that slide, break and turn to foam
+      for (const [n, f] of st.falls.entries()) {
+        for (let j = Math.max(0, Math.floor(f.y0)); j < f.y1; j++) {
+          const p = (j - f.y0) / (f.y1 - f.y0);
+          const w = f.w * (0.72 + 0.34 * p);
+          for (let i = Math.floor(f.x - w); i <= f.x + w; i++) {
+            const x = (i - f.x) / w;
+            const a = vnoise((x * f.w) / k * 1.15 + 30, (j / k) * 0.12 - t * (2.3 + 0.2 * n), 941 + n);
+            const b = vnoise((x * f.w) / k * 2.6 + 30, (j / k) * 0.3 - t * 4.4, 945 + n);
+            const e = 1 - x * x * x * x;
+            const v = clamp((0.62 * a + 0.38 * b) * 1.5 - 0.22 + 0.3 * p * p, 0, 1) * e;
+            const l = 0.62 + 0.6 * sunCell(st, i, j);
+            if (v > 0.05) paint(i, j, mixInto(LW_A, FALLS_WATER, FALLS_FOAM, v * l), Math.min(0.96, v * 1.25 * l));
+          }
+        }
+        halo(f.x, f.y1, f.w * 1.8, FALLS_WATER, 0.3 + 0.04 * Math.sin(t * 3 + n), 0.42);
+      }
+      for (const s of st.spray) {
+        const f = st.falls[s.f];
+        const p = (t * s.v * 0.55 + s.ph) % 1;
+        paint(f.x + s.x * f.w * (1.1 + 0.8 * p), f.y1 - (Math.sin(Math.PI * p) * 7 * s.v - p * 2) * k, FALLS_FOAM, 0.7 * (1 - p));
+      }
+      waterGlints(st, t, st.pool, st.falls[2].x, 16 * k, 34 * k, FALLS_WATER, FALLS_FOAM, FALLS_WATER, 947);
+      // the rainbow, standing in the spray
+      const rx = st.falls[1].x + 6 * k;
+      const ry = 92 * k;
+      const ro = 41 * k;
+      for (let j = Math.floor(ry - ro); j < 84 * k; j++) for (let i = Math.floor(rx - ro); i <= rx + ro; i++) {
+        const d = (ro - hypot2(i + 0.5 - rx, j + 0.5 - ry)) / (1.25 * k);
+        if (d < 0 || d >= 6) continue;
+        const a = 0.34 * smooth(0, 0.6, Math.sin(((Math.atan2(ry - j, i - rx)) / Math.PI) * Math.PI)) * (0.55 + 0.45 * vnoise(i * 0.05, j * 0.05 - t * 0.2, 949));
+        if (a > 0.03) paint(i, j, RAINBOW[d | 0], a);
+      }
+      sunRays(st, t, FALLS_SUN, FALLS_HI, 0.6);
       for (const v of st.vines) {
         const n = Math.max(3, Math.round(v.l / (3.4 * R.u)));
         let px = v.x;
         let py = -1;
-        for (let k = 1; k <= n; k++) {
-          const p = k / n;
-          const nx = v.x + (Math.sin(t * 0.6 + v.ph + p * 2.2) * 2.6 * p + Math.sin(k * 1.1 + v.ph) * 0.7) * R.u;
+        for (let q = 1; q <= n; q++) {
+          const p = q / n;
+          const nx = v.x + (Math.sin(t * 0.6 + v.ph + p * 2.2) * 2.6 * p + Math.sin(q * 1.1 + v.ph) * 0.7) * R.u;
           const ny = v.l * p;
-          seg(px, py, nx, ny, 0.32 * R.u, 0.32 * R.u, VINE_LO, VINE_HI, 0.55 + 0.45 * p);
-          const s = k & 1 ? 1 : -1;
-          seg(nx, ny, nx + s * 2.2 * R.u, ny + 1.3 * R.u, 0.95 * R.u, 0.4, VINE_LO, VINE_HI, 0.6 + 0.4 * v.k);
-          if (k > 2 && (k + ((v.ph * 9) | 0)) % 3 === 0) bloom(nx - s * 1.2 * R.u, ny, 1.7 * R.u, 5, v.ph, v.set[0], v.set[1], v.set[2], 1);
+          seg(px, py, nx, ny, 0.32 * R.u, 0.32 * R.u, VINE_LO, VINE_HI, 0.75 + 0.25 * p);
+          const s = q & 1 ? 1 : -1;
+          seg(nx, ny, nx + s * 2.2 * R.u, ny + 1.3 * R.u, 0.95 * R.u, 0.4, VINE_LO, VINE_HI, 0.7 + 0.3 * v.k);
+          if (q > 2 && (q + ((v.ph * 9) | 0)) % 3 === 0) bloom(nx - s * 1.2 * R.u, ny, 1.9 * R.u, 5, v.ph, v.set[0], v.set[1], v.set[2], 1);
           px = nx;
           py = ny;
         }
-        bloom(px, py + R.u, 2.3 * R.u, 5, v.ph + Math.sin(t * 0.6 + v.ph) * 0.2, v.set[0], v.set[1], v.set[2], 1);
+        bloom(px, py + R.u, 2.5 * R.u, 5, v.ph + Math.sin(t * 0.6 + v.ph) * 0.2, v.set[0], v.set[1], v.set[2], 1);
       }
-      drawMotes(st, st.m, t, dt);
+      drawDust(st, st.dust, t, dt, FALLS_HI);
+    },
+    over(st, t) {
+      sunRays(st, t, FALLS_SUN, FALLS_HI, 0.12, true);
+      drawTop(st);
     },
   },
 
@@ -8932,90 +10188,139 @@ const SCENES = {
     },
   },
 
-  // under the polar ice: light pouring through the cracks, bergs hanging into the
-  // deep, clouds of krill, and black water below
+  // under the Antarctic ice: the sun comes down through one wide hole in the pack,
+  // blue facets glow around it, penguins dive in from above
   whale: {
     init(st) {
       const W = st.cols;
       const H = st.rows;
       const u = R.u;
+      const k = (st.k = H / 100);
+      const kx = Math.min(k, W / 150);
+      const X = (x) => W * 0.5 + x * kx;
+      const half = W / kx / 2;
+      const hole = 20; // where the ice is open
+      sunInit(st, X(hole), -24 * k, 126 * k, 0.72, 987);
       bake(st, () => {
-        halo(W * 0.5, -H * 0.1, W * 0.75, [16, 116, 160], 0.75, 0.6);
-        halo(W * 0.12, H * 0.5, W * 0.4, [8, 42, 88], 0.4, 1);
-        halo(W * 0.92, H * 0.55, W * 0.4, [8, 42, 88], 0.4, 1);
-        // the seabed, barely there
-        land(crest(W, H + 2 * u, 17 * u, 0.018, 241), [8, 26, 48], [2, 7, 16], 13 * u, [36, 92, 128], 0.45, 0.3, 3);
-        // the ice sheet from below, with keels reaching down
-        const keels = [[0.09, 0.1, 33], [0.3, 0.05, 10], [0.45, 0.04, 6], [0.66, 0.05, 12], [0.9, 0.12, 40]];
-        st.cracks = [0.2, 0.385, 0.56, 0.755].map((x) => x * W + rand(-2, 2) * u);
-        for (let i = 0; i < W; i++) {
-          let y = (3 + 3.5 * vnoise((i / u) * 0.09, 1, 251)) * u;
-          for (const [kx, kw, kh] of keels) {
-            const d = Math.abs(i / W - kx) / kw;
-            if (d < 1) y = Math.max(y, kh * u * Math.pow(1 - d, 1.25) * (0.72 + 0.5 * vnoise((i / u) * 0.2, kx * 50, 253)));
+        MASK = st.mask;
+        halo(X(hole), -18 * k, 112 * k, [26, 146, 190], 0.95, 0.9);
+        halo(X(-10), 46 * k, 100 * k, [6, 52, 104], 0.6, 0.8);
+        // bergs far off, dissolving in the blue
+        for (let l = 0; l < 2; l++) {
+          SOLID = 24 + l * 16;
+          for (let i = 0; i < W; i++) {
+            const x = (i - W * 0.5) / kx;
+            const y = (12 + 40 * Math.pow(vnoise(x * (0.03 + l * 0.012) + 40, l, 989), 1.8) + 5 * vnoise(x * 0.17 + 40, l, 990)) * smooth(6, 30, Math.abs(x - hole)) * (l ? 0.85 : 1.15);
+            for (let j = 0; j < y * k; j++) {
+              const p = j / (y * k);
+              const w = vnoise(x * 0.16 + 40, (j / k) * 0.07 + x * 0.05 + 40, 991 + l);
+              lay(i, j, mixInto(SEG_C, l ? [58, 158, 196] : [40, 128, 172], l ? [10, 62, 104] : [12, 66, 112], clamp(p * 0.8 + (w > 0.5 ? 0.25 : 0), 0, 1)), 0.95);
+            }
+            lay(i, y * k, [120, 220, 236], 0.3);
           }
-          let gap = 1;
-          for (const c of st.cracks) gap = Math.min(gap, Math.abs(i - c) / (2.6 * u));
-          y *= smooth(0.35, 1.5, gap * 1.2);
-          for (let k = 0; k < y; k++) {
-            // facets: flat planes, brighter near the surface where the light soaks in
-            const f = vnoise((i / u) * 0.16 + (k / u) * 0.1, (k / u) * 0.07 - (i / u) * 0.03, 257);
-            const facet = f > 0.6 ? 0.9 : f > 0.48 ? 0.6 : f > 0.36 ? 0.38 : 0.22;
-            const deep = clamp(k / (30 * u), 0, 1);
-            lay(i, k, mixInto(SEG_C, [150, 236, 244], [12, 58, 100], clamp(1 - facet + deep * 0.5, 0, 1)), 1);
-          }
-          if (y > 1) {
-            lay(i, y, [186, 250, 250], 0.75);
-            lay(i, y - 1, [186, 250, 250], 0.3);
-          } else for (let k = 0; k < 4 * u; k++) lay(i, k, [226, 255, 250], 0.95 * (1 - k / (4 * u)));
         }
-        for (const c of st.cracks) halo(c, 0, 17 * u, [120, 240, 240], 0.5, 1.3);
+        // the seabed: slopes of dark rock crowded with cold-water life
+        SOLID = 100;
+        st.floor = crest(W, H + 1 * k, 17 * k, 0.02, 993);
+        for (let i = 0; i < W; i++) for (let j = Math.max(0, Math.floor(st.floor[i])); j < H; j++) crust(st, i, j, POLAR_ROCK, 995, 0.3 - 0.02 * (j - st.floor[i]) / k, 0.9);
+        for (let q = 0; q < Math.round(W / k / 5); q++) {
+          const i = clamp(Math.floor(rand(0, W)), 0, W - 1);
+          const y = st.floor[i] + rand(0, 5) * k;
+          const C = pick([[[96, 26, 44], [255, 138, 120]], [[110, 60, 14], [255, 206, 104]], [[70, 30, 100], [206, 150, 255]], [[90, 100, 110], [240, 250, 250]]]);
+          if (q % 3) coral(i, y, rand(3.5, 9) * k, pick([0, 1, 2]), C);
+          else for (let m = 0; m < 5; m++) disc(i + rand(-3, 3) * k, y - rand(0, 1.6) * k, rand(0.7, 1.5) * k, rand(0.6, 1.2) * k, C[0], 1, C[1]);
+        }
+        sunGrade(st, 0.42, 1.35);
+        // the pack itself, close overhead: facets, seams, keels hanging down
+        SOLID = 170;
+        const keels = [[-half + 9, 17, 42], [-half + 40, 11, 19], [-9, 8, 11], [half - 12, 16, 37], [half - 33, 8, 14]];
+        for (let i = 0; i < W; i++) {
+          const x = (i - W * 0.5) / kx;
+          let y = 6 + 5 * vnoise(x * 0.09 + 40, 1, 997);
+          for (const [kx, kw, kh] of keels) {
+            const d = Math.abs(x - kx) / kw;
+            if (d < 1) y = Math.max(y, kh * Math.pow(1 - d, 0.9) * (0.8 + 0.35 * vnoise(x * 0.24 + 40, kx, 998)));
+          }
+          y *= smooth(10, 15.5, Math.abs(x - hole) + 1.6 * vnoise(x * 0.4 + 40, 5, 999));
+          if (y < 0.4) continue;
+          for (let j = 0; j < y * k; j++) {
+            const yy = j / k;
+            const w = worley(x * 0.135 + yy * 0.05 + 60, yy * 0.105 - x * 0.02 + 60, 1001);
+            const e = w.b - w.a;
+            const s = x < hole ? 1 : -1;
+            // each facet is a flat plane: one shade, tilted toward the hole or away
+            let l = 0.28 + 0.5 * w.id + 0.22 * w.x * s + 0.35 * Math.exp(-Math.abs(x - hole) / 40) - 0.012 * yy;
+            if (e < 0.05) l += 0.3;
+            const lower = 1 - clamp((y - yy) / 2.2, 0, 1);
+            l = clamp(l + 0.24 * lower, 0, 1);
+            if (l < 0.55) mixInto(SEG_C, [8, 50, 98], [62, 160, 206], l / 0.55);
+            else mixInto(SEG_C, [62, 160, 206], [226, 255, 252], (l - 0.55) / 0.45);
+            lay(i, j, SEG_C, 1);
+          }
+          lay(i, y * k, [206, 255, 252], 0.85);
+        }
+        SOLID = 0;
+        MASK = null;
+        halo(X(hole), 0, 30 * k, [150, 246, 244], 0.55, 0.9);
       });
-      // each crack throws its own shaft of light
-      st.beams = st.cracks.map((x) => ({ x, w: rand(3, 5.5) * u, lean: rand(-0.16, 0.2), ph: rand(0, TAU) }));
+      st.pod = { x: rand(0, 1) * W, y: 60 * k };
       st.krill = [];
       for (let g = 0; g < 3; g++) {
-        const cl = { x: rand(0.1, 0.9) * W, y: rand(0.45, 0.85) * H, ph: rand(0, TAU), list: [] };
-        for (let q = 0; q < 80; q++) {
-          const a = rand(0, TAU);
-          const d = Math.pow(Math.random(), 0.7);
-          cl.list.push({ a, d, ph: rand(0, TAU), c: Math.random() });
-        }
+        const cl = { x: rand(0.1, 0.9) * W, y: rand(0.45, 0.82) * H, ph: rand(0, TAU), list: [] };
+        for (let q = 0; q < 90; q++) cl.list.push({ a: rand(0, TAU), d: Math.pow(Math.random(), 0.7), ph: rand(0, TAU), c: Math.random() });
         st.krill.push(cl);
       }
-      st.m = motes(st, 90, { vx: 0.4, vy: 0.5, a: 0.6, blink: 0.7, colours: [[180, 236, 255], [120, 200, 230], [230, 250, 255]] });
-      st.b = bubbles(st, 6);
+      st.birds = [];
+      for (let q = 0; q < 6; q++) st.birds.push({ ph: q * 0.9 + rand(0, 0.4), s: rand(0.75, 1.15), r: rand(0.8, 1.25), v: rand(0.85, 1.1), z: rand(0, TAU) });
+      st.dust = dust(st, 260);
+      st.b = bubbles(st, 9);
     },
     under(st, t, dt) {
       const u = R.u;
+      const k = st.k;
+      sunTick(st, t);
       drawBase(st);
-      const D = Math.floor(st.rows * 0.95);
-      for (const b of st.beams) {
-        const lean = b.lean + 0.03 * Math.sin(t * 0.17 + b.ph);
-        for (let j = 0; j < D; j++) {
-          const p = j / D;
-          const w = b.w * (1 + p * 2.6);
-          const cx = b.x + j * lean;
-          const k = 0.4 * Math.pow(1 - p, 1.5) * (0.8 + 0.2 * Math.sin(t * 0.5 + b.ph));
-          for (let i = Math.max(0, Math.floor(cx - w)); i < Math.min(st.cols, cx + w); i++) {
-            const d = (i + 0.5 - cx) / w;
-            const a = k * (1 - d * d) * (0.55 + 0.75 * vnoise(d * 5 + 9, t * 0.18, 261));
-            if (a > 0.014 && st.base[(j * st.cols + i) * 3 + 1] < 150) paint(i, j, ICE_LIGHT, a);
-          }
+      // three more whales, so far away they are only shapes
+      st.pod.x += 0.55 * u * dt;
+      if (st.pod.x > st.cols + 70 * k) st.pod.x = -70 * k;
+      for (let q = 0; q < 3; q++) {
+        const x = st.pod.x - q * 23 * k;
+        const y = st.pod.y + (q === 1 ? -9 : q * 3) * k + Math.sin(t * 0.3 + q * 2) * 1.5 * k;
+        const s = (1 - q * 0.16) * k;
+        for (let m = -9; m <= 7; m++) {
+          const w = (m > 0 ? 2.1 * Math.sqrt(Math.max(0, 1 - sq(m / 7.6))) : 2.1 * Math.pow(1 + m / 9.4, 1.1) + 0.2) * s;
+          const yy = y + Math.sin(t * 0.7 + q + m * 0.24) * (m < 0 ? -m * 0.1 : 0) * s;
+          seg(x + m * s, yy - w * 0.7, x + m * s, yy + w * 0.9, 0.6 * s, 0.6 * s, FAR_WHALE, FAR_WHALE, 0.4);
         }
+        seg(x + 2 * s, y + 1.4 * s, x - 2 * s, y + 6 * s, 0.7 * s, 0.4 * s, FAR_WHALE, FAR_WHALE, 0.5);
       }
+      sunRays(st, t, POLAR_RAY, POLAR_HI, 0.72);
+      sunDisc(st, t, 7 * k, POLAR_RAY, POLAR_HI);
+      netOn(st, t, POLAR_HI, 0.8, st.rows * 0.6);
       for (const cl of st.krill) {
         cl.x += 0.9 * u * dt;
         if (cl.x > st.cols + 24 * u) cl.x = -24 * u;
-        for (const k of cl.list) {
-          const x = cl.x + Math.cos(k.a + 0.15 * Math.sin(t * 0.4 + k.ph)) * k.d * 17 * u;
-          const y = cl.y + Math.sin(k.a + t * 0.05 + cl.ph) * k.d * 6 * u + Math.sin(t * 2 + k.ph) * 0.5 * u;
-          paint(x, y, k.c > 0.5 ? KRILL : KRILL_HI, 0.35 + 0.45 * Math.max(0, Math.sin(t * 1.4 + k.ph)));
-          if (k.c > 0.6) paint(x - 1, y, KRILL, 0.35);
+        for (const q of cl.list) {
+          const x = cl.x + Math.cos(q.a + 0.15 * Math.sin(t * 0.4 + q.ph)) * q.d * 17 * u;
+          const y = cl.y + Math.sin(q.a + t * 0.05 + cl.ph) * q.d * 6 * u + Math.sin(t * 2 + q.ph) * 0.5 * u;
+          paint(x, y, q.c > 0.5 ? KRILL : KRILL_HI, 0.35 + 0.45 * Math.max(0, Math.sin(t * 1.4 + q.ph)));
+          if (q.c > 0.6) paint(x - 1, y, KRILL, 0.35);
         }
       }
-      drawMotes(st, st.m, t, dt);
+      // the penguins loop down out of the light and back up for air
+      for (const b of st.birds) {
+        const a = t * 0.34 * b.v + b.ph;
+        const px = (q) => st.sun.x + (Math.sin(q) * 30 + Math.sin(q * 2.3 + b.z) * 7) * b.r * k;
+        const py = (q) => (21 - Math.cos(q * 2) * 17 * b.r + Math.sin(q * 1.7 + b.z) * 3) * k;
+        const x = px(a);
+        const y = py(a);
+        penguin(x, y, Math.atan2(py(a + 0.02) - y, px(a + 0.02) - x), 0.85 * b.s * k, t, b.z);
+      }
+      drawDust(st, st.dust, t, dt, POLAR_HI);
       drawBubbles(st, st.b, t, dt);
+    },
+    over(st, t) {
+      sunRays(st, t, POLAR_RAY, POLAR_HI, 0.16, true);
     },
   },
 
@@ -9113,9 +10418,10 @@ const SCENES = {
       const W = st.cols;
       const H = st.rows;
       const u = R.u;
-      const k = Math.min(H / 100, W / 150);
+      const k = H / 100;
+      const kx = Math.min(k, W / 150);
       st.k = k;
-      const X = (x) => W * 0.5 + x * k;
+      const X = (x) => W * 0.5 + x * kx;
       sunInit(st, X(-30), -7 * k, 112 * k, 1.05, 751);
       st.floor = crest(W, H - 4 * k, 7 * k, 0.03, 171);
       bake(st, () => {
@@ -9191,60 +10497,194 @@ const SCENES = {
     },
   },
 
-  // a clearing deep in the woods: mist between the trunks, glowing mushrooms, ferns
+  // midsummer night in a forest older than anyone: moonlight slanting between the
+  // trunks, a stream full of reflections, and lanterns waking up all the way back
   fireflies: {
     init(st) {
       const W = st.cols;
       const H = st.rows;
       const u = R.u;
-      starfield(st, 0.45, 0.7);
+      const k = (st.k = H / 100);
+      const kx = Math.min(k, W / 150);
+      const X = (x) => W * 0.5 + x * kx;
+      const half = W / kx / 2;
+      sunInit(st, X(34), -30 * k, 128 * k, 0.8, 951);
+      // the stream wanders from the clearing to our feet
+      const mid = (y) => 6 + 15 * Math.sin((y - 66) * 0.105 + 0.5) * smooth(66, 86, y) - 8 * smooth(82, 100, y);
+      const wid = (y) => 1.5 + 27 * Math.pow(clamp((y - 68) / 32, 0, 1), 1.55);
+      st.water = new Uint8Array(W * H);
       bake(st, () => {
-        halo(W * 0.5, H * 0.92, W * 0.48, [26, 104, 104], 0.62, 0.62);
-        const trunk = (x, w, c, hi) => {
-          const bend = rand(-3, 3) * u;
-          for (let j = 0; j < H; j++) {
-            const p = j / H;
-            const hw = w * (0.8 + 0.25 * p + 0.9 * Math.pow(p, 9)) * (0.96 + 0.1 * vnoise(j * 0.13 / u, x, 3));
-            const cx = x + bend * Math.sin(p * 2.6);
-            for (let i = Math.floor(cx - hw); i <= cx + hw; i++) {
-              const e = (i - cx) / hw;
-              const lit = x < W / 2 ? e : -e; // lit from the clearing
-              const bark = vnoise((i / u) * 0.9, (j / u) * 0.13, 7);
-              lay(i, j, mixInto(SEG_C, c, hi, clamp(smooth(0.25, 1, lit) * 0.9 + (bark - 0.5) * 0.45, 0, 1)), 1);
+        MASK = st.mask;
+        halo(X(20), 40 * k, 70 * k, [30, 96, 130], 0.8, 0.9);
+        halo(X(8), 66 * k, 46 * k, [60, 140, 128], 0.7, 0.7);
+        halo(X(34), -20 * k, 80 * k, [50, 96, 160], 0.6, 0.8);
+        // trunks in four depths, mist thickening between them
+        const trunk = (x, w, l, seed) => {
+          const base = [70, 74, 82, 108][l] + 2 * hash2(seed, 1, 3);
+          const C = l < 2 ? WOOD_FAR : WOOD_BARK;
+          for (let j = 0; j < Math.min(H, base * k); j++) {
+            const y = j / k;
+            const p = y / base;
+            const flare = Math.pow(p, 11) * (1.3 + 0.5 * Math.sin(seed));
+            const cx = x + Math.sin(p * 2.4 + seed) * w * 0.5;
+            const hw = w * (0.78 + 0.2 * p + flare) * (0.95 + 0.12 * vnoise(y * 0.2 + 9, seed, 953));
+            for (let i = Math.floor(X(cx - hw)); i <= X(cx + hw); i++) {
+              const e = ((i - W * 0.5) / kx - cx) / hw;
+              if (Math.abs(e) > 1) continue;
+              // furrowed bark, lit on the moon's side
+              const s = x < 34 ? e : -e;
+              const fur = vnoise(e * hw * 0.95 + 40 + 0.6 * Math.sin(y * 0.3), y * 0.09 + 9, 955 + (seed & 7));
+              const fine = vnoise(e * hw * 2.6 + 40, y * 0.3 + 9, 957);
+              const round = Math.sqrt(1 - e * e);
+              const lit = clamp(0.1 + 0.5 * smooth(-0.1, 1, s) + (fur - 0.5) * 0.9 * round + (fine - 0.5) * 0.3 + (s > 0.86 ? 0.35 : 0), 0, 1);
+              mixInto(SEG_C, C[0], lit < 0.5 ? C[1] : C[2], lit < 0.5 ? lit * 2 : lit * 0.8);
+              if (l < 3) mixInto(SEG_C, SEG_C, [38, 106, 122], [0.62, 0.42, 0.12][l] * smooth(0.2, 1, p));
+              lay(i, j, SEG_C, 1);
+              // moss climbing the shaded side
+              if (l > 1 && p > 0.45 && vnoise(e * 2 + 9, y * 0.14 + 9, 959 + (seed & 3)) > 0.95 - 0.5 * p) lay(i, j, mixInto(SEG_C, [6, 34, 24], [96, 168, 84], clamp(lit + 0.2 * (fine - 0.3), 0, 1)), 0.85);
             }
           }
         };
-        for (const x of [0.33, 0.41, 0.6, 0.69]) trunk(W * (x + rand(-0.02, 0.02)), rand(1.6, 2.6) * u, [5, 24, 27], [16, 56, 57]);
-        halo(W * 0.5, H * 0.95, W * 0.4, [30, 110, 96], 0.3, 0.4);
-        for (const x of [0.2, 0.79]) trunk(W * (x + rand(-0.02, 0.02)), rand(3.6, 4.8) * u, [4, 15, 18], [27, 78, 68]);
-        for (const x of [0.03, 0.965]) trunk(W * x, rand(8, 10) * u, [3, 8, 11], [38, 88, 68]);
-        // the canopy closing overhead
-        for (let q = 0; q < 90; q++) {
-          const x = Math.random();
-          const e = Math.abs(x - 0.5) * 2;
-          const r = rand(3, 7) * u;
-          disc(x * W, (rand(-2, 3) + 21 * e * e * Math.random()) * u, r * 1.5, r * 0.8, [5, 24, 24], 1, q % 3 ? [12, 56, 46] : [30, 104, 74]);
+        const row = (l, n, w0, w1, gap) => {
+          SOLID = [30, 55, 100, 180][l];
+          for (let q = 0; q < n; q++) {
+            const x = ((q + 0.5) / n - 0.5) * 2 * half + rand(-3, 3);
+            if (Math.abs(x - 8) < gap) continue;
+            trunk(x, rand(w0, w1), l, q * 3 + l * 17);
+          }
+        };
+        row(0, 30, 0.7, 1.4, 3);
+        row(1, 17, 1.3, 2.4, 9);
+        // the ground: banks of moss falling to the water
+        SOLID = 90;
+        for (let j = Math.floor(68 * k); j < H; j++) for (let i = 0; i < W; i++) {
+          const x = (i - W * 0.5) / kx;
+          const y = j / k;
+          const n = 3.2 * (vnoise(x * 0.09 + 40, y * 0.2 + 40, 961) - 0.5) * 2;
+          const d = Math.abs(x - mid(y)) - wid(y) - n * smooth(68, 80, y);
+          const g = 69 + 5 * vnoise(x * 0.07 + 40, 3, 962) - 3 * smooth(16, 50, Math.abs(x - 8));
+          if (y < g) continue;
+          if (d < 0) {
+            st.water[j * W + i] = 1;
+            continue;
+          }
+          const m = vnoise(x * 0.35 + 40, y * 0.6 + 40, 963);
+          const lit = clamp(0.62 - d * 0.009 + (m - 0.5) * 0.9 + (d < 1.2 ? 0.25 : 0) + 0.7 * st.sunF[j * W + i] - 0.012 * (y - 70), 0, 1);
+          lay(i, j, mixInto(SEG_C, [6, 28, 30], [96, 166, 96], lit * lit), 1);
         }
-        const floor = crest(W, H + u, 8 * u, 0.05, 181);
-        land(floor, [16, 54, 42], [4, 14, 14], 8 * u, [90, 190, 120], 0.5, 0.4, 3);
-        for (let q = 0; q < 18; q++) {
-          const x = rand(0, W - 1);
-          mushroom(x, floor[x | 0] + u, rand(1.3, 3.3) * u, q % 3 ? [[24, 120, 130], [140, 255, 226]] : [[150, 50, 90], [255, 160, 170]]);
+        row(2, 9, 3.2, 5, 27);
+        for (let q = 0; q < 26; q++) {
+          const y = 72 + 27 * Math.sqrt(Math.random());
+          const s = q & 1 ? 1 : -1;
+          const r = (0.9 + 3 * (y - 70) / 30) * rand(0.6, 1.2) * k;
+          boulder(X(mid(y) + s * (wid(y) + rand(-1, 2))), y * k, r * 1.35, r, [6, 16, 24], [110, 150, 164], Math.random() < 0.6 ? [[6, 36, 24], [104, 176, 84]] : null, q + 965);
+        }
+        sunGrade(st, 0.45, 1.1);
+        // black water holding the picture
+        for (let j = Math.floor(68 * k); j < H; j++) for (let i = 0; i < W; i++) if (st.water[j * W + i]) {
+          const y = j / k;
+          const sj = Math.max(0, Math.floor((69 - (y - 69) * 1.5) * k));
+          const o = (sj * W + clamp(i + Math.floor(Math.sin(j * 1.1) * 1.2), 0, W - 1)) * 3;
+          lay(i, j, [LAYER[o] * 0.55 + 2, LAYER[o + 1] * 0.6 + 6, LAYER[o + 2] * 0.62 + 10], 1);
+        }
+        for (let q = 0; q < 26; q++) {
+          const y = rand(74, 99);
+          const s = Math.random() < 0.5 ? -1 : 1;
+          const x = mid(y) + s * (wid(y) + rand(3, 26));
+          if (Math.abs(x) < half) mushroom(X(x), y * k, rand(1, 2.4) * k * (0.5 + (y - 70) / 40), q % 3 ? [[24, 120, 140], [150, 250, 240]] : [[170, 70, 40], [255, 196, 120]]);
+        }
+        MASK = null;
+      });
+      bakeTop(st, () => {
+        // two giants close by, and the canopy shutting out the sky
+        MASK = null;
+        const giant = (s) => {
+          for (let j = 0; j < H; j++) {
+            const y = j / k;
+            const w = 13 + 2 * Math.sin(y * 0.06 + s) + 16 * Math.pow(y / 100, 9) + 2.4 * vnoise(y * 0.15 + 9, s, 967);
+            for (let q = 0; q < w * k; q++) {
+              const e = q / (w * k); // 1 at the inner edge
+              const fur = vnoise((q / k) * 0.55 + 9 + 0.8 * Math.sin(y * 0.12), y * 0.06 + 9, 969 + s);
+              const lit = clamp((s < 0 ? 0.75 : 0.35) * smooth(0.45, 1, e) + (fur - 0.5) * 0.7 * e + (e > 0.965 ? 0.4 : 0), 0, 1);
+              mixInto(SEG_C, [2, 5, 9], lit > 0.5 ? [86, 134, 146] : [26, 54, 66], lit > 0.5 ? lit : lit * 2);
+              if (vnoise((q / k) * 0.2 + 9, y * 0.1 + 9, 971) > 0.92 - 0.42 * (y / 100)) mixInto(SEG_C, [4, 26, 20], [86, 156, 78], lit * 1.1);
+              lay(s < 0 ? q : W - 1 - q, j, SEG_C, 1);
+            }
+          }
+        };
+        giant(-1);
+        giant(1);
+        for (let q = 0; q < 330; q++) {
+          const x = rand(-1, 1);
+          const e = Math.pow(Math.abs(x), 1.6);
+          const cx = X(x * half);
+          const cy = (rand(-5, 6) + 25 * e * Math.random()) * k;
+          const an = rand(0, TAU);
+          const len = rand(2.4, 5.4) * k;
+          const lit = clamp(0.25 + 0.7 * Math.exp(-sq((cx - X(30)) / (40 * k))) - cy / (60 * k), 0, 1) * rand(0.5, 1);
+          leaf(cx, cy, an, len, len * 0.3, [3, 16, 22], mix([18, 60, 58], [130, 196, 150], lit), 1);
         }
       });
       st.ferns = [];
-      const n = Math.round(W / u / 11);
-      for (let q = 0; q < n; q++) st.ferns.push({ x: ((q + rand(0, 1)) / n) * W, s: rand(0.7, 1.35), ph: rand(0, TAU) });
+      const n = Math.round(W / k / 9);
+      for (let q = 0; q < n; q++) {
+        const x = (q + rand(0, 1)) / n;
+        if (Math.abs(x - 0.47) < 0.13) continue;
+        st.ferns.push({ x: x * W, s: rand(0.75, 1.3) * (0.7 + 0.9 * Math.abs(x - 0.5)) * (k / u) * 1.5, ph: rand(0, TAU) });
+      }
       st.mist = [];
-      for (let q = 0; q < 7; q++) st.mist.push({ x: rand(0, W), y: H * rand(0.7, 0.96), w: rand(26, 56) * u, h: rand(1.6, 3.6) * u, v: rand(0.4, 1.1), a: rand(0.1, 0.2) });
-      st.m = motes(st, 34, { vx: 0.3, vy: -0.4, y0: 0.3, a: 0.6, colours: [[190, 255, 120], [120, 255, 210]] });
+      for (let q = 0; q < 7; q++) st.mist.push({ x: rand(0, W), y: H * rand(0.58, 0.82), w: rand(26, 56) * k, h: rand(1.8, 4) * k, v: rand(0.4, 1.1), a: rand(0.06, 0.13) });
+      // hundreds of them, too far away to be more than sparks
+      st.sparks = [];
+      for (let q = 0; q < 280; q++) {
+        const z = Math.random();
+        st.sparks.push({ x: X((Math.random() < 0.7 ? rand(-34, 46) : rand(-half, half))), y: (38 + 36 * Math.pow(Math.random(), 0.7) + z * z * 18) * k, z, ph: rand(0, TAU), v: rand(0.5, 1.2), c: Math.random() < 0.78 ? WOOD_GLOW : WOOD_AMBER });
+      }
+      st.dust = dust(st, 150);
     },
     under(st, t, dt) {
-      twinkle(st, t);
+      sunTick(st, t);
       drawBase(st);
-      driftMist(st, dt, WOOD_MIST);
+      const k = st.k;
+      sunRays(st, t, WOOD_MOON, WOOD_HI, 0.5);
+      driftMist(st, dt, WOOD_MOON);
+      // slow silver on the stream
+      const W = st.cols;
+      for (let j = Math.floor(68 * k); j < st.rows; j++) for (let i = 0; i < W; i++) if (st.water[j * W + i]) {
+        const n = vnoise((i / k) * 0.12 + 9, (j / k) * 0.9 - t * 0.55 + 40, 973);
+        const a = smooth(0.66, 0.9, n) * (0.2 + 0.7 * sunCell(st, i, j));
+        if (a > 0.03) paint(i, j, WOOD_HI, a);
+      }
+      // the far lanterns blink in waves that cross the wood
+      for (const s of st.sparks) {
+        const w = Math.sin(t * 1.15 * s.v + s.ph) * 0.4 + Math.sin(t * 1.4 - s.x / (13 * k) + s.y / (21 * k));
+        const a = Math.pow(clamp(w * 0.62 + 0.22, 0, 1), 1.4);
+        if (a < 0.04) continue;
+        const x = s.x + Math.sin(t * 0.33 + s.ph) * 2.2 * k;
+        const y = s.y + Math.cos(t * 0.27 + s.ph * 2) * 1.5 * k;
+        paint(x, y, s.c, Math.min(1, a * 1.2));
+        if (s.z > 0.45) {
+          halo(x, y, (1.5 + 2.4 * s.z) * k, s.c, 0.32 * a);
+          paint(x + 1, y, s.c, a * 0.5);
+        }
+        // and once more, upside down, in the water
+        const ry = (69 + (69 - y / k) * 0.62 + 4) * k;
+        const q = Math.floor(ry) * W + Math.floor(x);
+        if (st.water[q]) seg(x, ry - k, x, ry + 1.6 * k, 0.4, 0.4, s.c, s.c, a * 0.5);
+      }
+      // the near ones light the moss and the water beneath them
+      for (const e of entities) {
+        if (e.A.id !== "fireflies") continue;
+        const x = e.x / R.cell;
+        const y = Math.max(e.y / R.cell, 74 * k);
+        halo(x, Math.min(st.rows, y + 9 * k), 15 * k, e.pal.glow, 0.11 * (e.glow || 0) * e.fade, 0.35);
+      }
       for (const f of st.ferns) fern(f, st.rows + 1, t);
-      drawMotes(st, st.m, t, dt);
+      drawDust(st, st.dust, t, dt, WOOD_HI);
+    },
+    over(st, t) {
+      drawTop(st);
+      sunRays(st, t, WOOD_MOON, WOOD_HI, 0.1, true);
     },
   },
 
@@ -9255,9 +10695,10 @@ const SCENES = {
       const W = st.cols;
       const H = st.rows;
       const u = R.u;
-      const k = Math.min(H / 100, W / 150);
+      const k = H / 100;
+      const kx = Math.min(k, W / 150);
       st.k = k;
-      const X = (x) => W * 0.5 + x * k;
+      const X = (x) => W * 0.5 + x * kx;
       sunInit(st, X(-4), -12 * k, 112 * k, 0.9, 771);
       st.floor = crest(W, H - 9 * k, 10 * k, 0.02, 191);
       bake(st, () => {
@@ -9278,7 +10719,7 @@ const SCENES = {
         // the arch: two feet of rock joined high above, eaten away underneath
         SOLID = 120;
         for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-          const x = (i - W * 0.5) / k;
+          const x = (i - W * 0.5) / kx;
           const y = j / k;
           const n = 9 * (vnoise(x * 0.075 + 30, y * 0.075 + 30, 779) - 0.5) * 2 + 3 * (vnoise(x * 0.25 + 30, y * 0.25 + 30, 780) - 0.5) * 2;
           const inner = hypot2((x + 6) / 52, (y - 78) / 66) * 58 + n;
