@@ -103,11 +103,25 @@ button {
   z-index: 5;
 }
 
-.animal-select {
-  pointer-events: auto;
+.pickers {
   position: absolute;
   left: 14px;
   top: 0;
+  display: flex;
+  gap: 8px;
+}
+
+.animal-select {
+  pointer-events: auto;
+  position: relative;
+}
+
+.animal-toggle.away {
+  color: var(--muted);
+}
+
+.animal-toggle.away .animal-icon {
+  opacity: 0.45;
 }
 
 .animal-toggle {

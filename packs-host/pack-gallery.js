@@ -172,9 +172,23 @@
     return to;
   }
 
+  // same nickname and same name: the same background, updated
+  const plain = (t) => slug(t) || String(t).trim().toLowerCase();
+  const twin = (list, nick, title) => list.find((p) => plain(p.author) === plain(nick) && plain(p.name) === plain(title));
+
+  function newId(list, nick, title, animal) {
+    const base = `${slug(nick)}-${slug(title) || slug(animal.id)}`;
+    let id = base;
+    for (let n = 2; list.some((p) => p.id === id); n++) id = `${base}${n}`;
+    return id;
+  }
+
   async function share({ animal, nick, title, shot, say, replace }) {
-    const id = `${slug(nick)}-${slug(animal.id) || slug(title)}`;
-    if (!packs.VALID_ID.test(id)) throw new Error("Use letters or digits in your nickname.");
+    if (!slug(nick)) throw new Error("Use letters or digits in your nickname.");
+    say("Looking at the gallery…");
+    const { packs: before } = await refresh();
+    const id = twin(before, nick, title)?.id ?? newId(before, nick, title, animal);
+    if (!packs.VALID_ID.test(id)) throw new Error("Use letters or digits in the name.");
     say("Cutting your animal out of the extension…");
     const [{ exportPack }, source, adapter] = await Promise.all([import(packs.at("exporter.js")), fetch(packs.at(engine)).then((r) => r.text()), fetch(packs.at("adapter.js")).then((r) => r.text())]);
     const { code, meta } = exportPack({ source, adapter, animal: animal.id, id, author: nick, name: title });
@@ -185,7 +199,8 @@
     const base64 = shot.toDataURL("image/webp", 0.82).split(",")[1];
     const hash = await sha256(code);
     await commit(`${nick}: ${title}`, nick, (list) => {
-      const old = list.packs.find((p) => p.id === id);
+      const old = twin(list.packs, nick, title);
+      if (old ? old.id !== id : list.packs.some((p) => p.id === id)) throw new Error("The gallery just changed. Try again.");
       if (old && !me.mine.includes(id) && !replace) {
         const err = new Error(`“${old.name}” by ${old.author} is already there. Is it yours?`);
         err.taken = true;
@@ -395,6 +410,13 @@
     const name = el("input", { value: animal.label || animal.id, maxLength: 40, required: true, autocomplete: "off" });
     const key = el("input", { type: "password", value: me.key, required: true, autocomplete: "off", placeholder: "github_pat_…" });
     const go = el("button", { type: "submit", className: "packs-btn main", textContent: "Share" });
+    const already = el("p", { className: "hint-text", hidden: true });
+    const check = () => {
+      const old = twin(index.packs, nick.value, name.value);
+      already.hidden = !old;
+      if (old) already.textContent = `“${old.name}” by ${old.author} is already in the gallery: this will replace it. Change the name to keep both.`;
+      go.textContent = old ? "Replace" : "Share";
+    };
     const state = el("p", { className: "packs-state" });
     state.setAttribute("role", "status");
     const form = el(
@@ -402,12 +424,20 @@
       {},
       el("label", {}, "Nickname", nick),
       el("label", {}, "Name of the background", name),
+      already,
       el("label", {}, "Group key", key),
       el("p", { className: "hint-text", textContent: "Whoever runs the gallery gives it to you. You only type it once; it stays on this computer." }),
       go,
       state,
     );
     let replace = false;
+    for (const field of [nick, name])
+      field.addEventListener("input", () => {
+        replace = false;
+        check();
+      });
+    check();
+    refresh().then(check, () => {});
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const say = (text, bad = false) => {
@@ -421,6 +451,7 @@
       try {
         await share({ animal, nick: me.nick, title: name.value.trim() || animal.label, shot, say, replace });
         say("Shared! Your friends will find it in their gallery.");
+        already.hidden = true;
         go.textContent = "Share again";
         replace = true;
       } catch (err) {
@@ -435,40 +466,119 @@
     (me.nick ? go : nick).focus();
   }
 
-  /* ---------- the way in ---------- */
+  /* ---------- the way in: a menu of its own ---------- */
 
-  const ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
-  function mount() {
-    const slot = document.querySelector("[data-packs-slot]");
-    if (!slot || slot.childElementCount) return;
-    slot.classList.add("packs-slot");
-    const line = (path, text, view) => {
-      const b = el("button", { type: "button", innerHTML: `${ICON}${path}</svg>` });
-      b.append(text);
-      b.addEventListener("click", () => {
-        document.dispatchEvent(new Event("packs-open"));
-        openPanel(view);
-      });
-      return b;
-    };
-    slot.append(line('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', "Shared backgrounds", browse), line('<path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/>', "Share mine", shareView));
-    document.querySelector(".packs-corner")?.remove();
-  }
-  mount();
-  document.addEventListener("packs-slot", mount);
+  const icon = (path, cls = "") => `<svg class="${cls}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  const GRID = '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>';
+  const UP = '<path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/>';
+  const BACK = '<path d="M9 7l-5 5 5 5M4 12h11a5 5 0 0 1 0 10h-1"/>';
 
-  if (!document.querySelector("[data-packs-slot]")) {
-    const corner = el("button", { type: "button", className: "packs-corner" });
-    const label = () => {
-      const p = packs.current();
-      corner.textContent = p ? `${p.name} · ${p.author}` : "Shared backgrounds";
-    };
-    label();
-    corner.addEventListener("click", () => openPanel(browse));
-    document.addEventListener("packs-change", label);
-    // the engine may still be starting, and bring a menu of its own
-    setTimeout(() => document.querySelector("[data-packs-slot]") || document.body.append(corner), 400);
+  const menu = el("div", { className: "packs-menu" });
+  const toggle = el("button", { type: "button", className: "packs-toggle glass", innerHTML: `${icon(GRID)}<span></span>${icon('<path d="m6 9 6 6 6-6"/>', "caret")}` });
+  toggle.setAttribute("aria-expanded", "false");
+  const drop = el("div", { className: "packs-drop glass", hidden: true });
+  drop.setAttribute("role", "group");
+  drop.setAttribute("aria-label", "Shared backgrounds");
+  menu.append(toggle, drop);
+
+  function nameIt() {
+    const p = packs.current();
+    toggle.querySelector("span").textContent = p ? `${p.name} · ${p.author}` : "Shared";
+    toggle.title = p ? `${p.name}, shared by ${p.author}` : "Shared backgrounds";
   }
+
+  function line(before, text, run, small = "") {
+    const b = el("button", { type: "button" });
+    if (typeof before === "string") b.innerHTML = before;
+    else b.append(before);
+    b.append(el("span", { className: "name", textContent: text }));
+    if (small) b.append(el("small", { textContent: small }));
+    b.addEventListener("click", () => run(b));
+    return b;
+  }
+
+  async function fill() {
+    const have = new Map((await packs.installed().catch(() => [])).map((p) => [p.id, p]));
+    const at = [...drop.querySelectorAll("button")].indexOf(document.activeElement);
+    const on = packs.current()?.id;
+    const list = el("div", { className: "packs-lines" });
+    for (const p of index.packs) {
+      const shot = el("i");
+      shot.style.backgroundImage = `url("${RAW}/packs/${p.id}/preview.webp?v=${p.sha256.slice(0, 8)}")`;
+      const mine = have.get(p.id);
+      const b = line(shot, p.name, async () => {
+        const small = b.querySelector("small");
+        small.textContent = "Loading…";
+        try {
+          if (mine?.sha256 !== p.sha256) await install(p);
+          await packs.show(p.id);
+          open(false, true);
+        } catch (err) {
+          small.textContent = p.author;
+          toast(err.message);
+        }
+      }, p.author);
+      b.setAttribute("aria-pressed", String(p.id === on));
+      list.append(b);
+    }
+    if (!index.packs.length) list.append(el("p", { textContent: "Nothing shared yet." }));
+    const end = el("div", { className: "packs-lines end" });
+    const go = (view) => () => {
+      open(false);
+      toggle.focus(); // where the keyboard returns when the panel closes
+      openPanel(view);
+    };
+    if (on)
+      end.append(line(icon(BACK), "Back to my animals", () => {
+        packs.hide();
+        open(false, true);
+      }));
+    end.append(line(icon(GRID), "Open the gallery", go(browse)), line(icon(UP), "Share mine", go(shareView)));
+    drop.replaceChildren(list, end);
+    if (at >= 0) drop.querySelectorAll("button")[at]?.focus();
+  }
+
+  async function open(yes, refocus = false) {
+    drop.hidden = !yes;
+    toggle.setAttribute("aria-expanded", String(yes));
+    if (refocus) toggle.focus();
+    if (!yes) return;
+    await fill();
+    try {
+      await meReady;
+      const was = JSON.stringify(index);
+      await refresh();
+      if (!drop.hidden && JSON.stringify(index) !== was) await fill();
+    } catch {
+      /* the last list seen will do */
+    }
+  }
+  toggle.addEventListener("click", () => open(drop.hidden));
+  menu.addEventListener("keydown", (ev) => {
+    const all = [...drop.querySelectorAll("button")];
+    const n = all.indexOf(document.activeElement);
+    if (ev.key === "Escape" && !drop.hidden) open(false, true);
+    else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      if (drop.hidden) open(true).then(() => drop.querySelector("button")?.focus());
+      else all[(n + (ev.key === "ArrowDown" ? 1 : n < 0 ? 0 : -1) + all.length) % all.length]?.focus();
+    } else return;
+    ev.preventDefault();
+    ev.stopPropagation();
+  });
+  document.addEventListener("pointerdown", (ev) => {
+    if (!drop.hidden && !menu.contains(ev.target)) open(false);
+  });
+  menu.addEventListener("focusout", (ev) => {
+    if (!drop.hidden && ev.relatedTarget && !menu.contains(ev.relatedTarget)) open(false);
+  });
+  window.addEventListener("blur", () => open(false));
+  document.addEventListener("packs-change", nameIt);
+  nameIt();
+
+  // where the fork left room for it, or in the bottom left corner
+  const slot = document.querySelector("[data-packs-slot]");
+  menu.classList.toggle("corner", !slot);
+  (slot ?? document.body).append(menu);
 
   Object.assign(packs, { openGallery: () => openPanel(browse), openShare: () => openPanel(shareView) });
 })();

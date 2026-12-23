@@ -14,7 +14,7 @@ packs/<id>/
   preview.webp
 ```
 
-`id` : `pseudo-animal`, en minuscules, chiffres et tirets. C'est le bouton « Share mine » qui écrit tout ça, en un seul commit au nom du pseudo.
+`id` : `pseudo-nom`, en minuscules, chiffres et tirets. Même pseudo et même nom : c'est le même fond, mis à jour. C'est le bouton « Share mine » qui écrit tout ça, en un seul commit au nom du pseudo.
 
 `index.json` : `{ "api": 1, "packs": [{ "api", "id", "name", "author", "version", "updated", "sha256" }] }`. `sha256` est l'empreinte de `pack.js`, vérifiée à l'installation.
 

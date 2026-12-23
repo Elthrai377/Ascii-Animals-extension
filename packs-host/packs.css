@@ -18,55 +18,149 @@
   visibility: hidden;
 }
 
-/* two quiet lines at the end of the animal menu... */
-.packs-slot {
-  margin-top: 4px;
-  padding-top: 4px;
+/* the menu, beside the fork's own picker or in the corner */
+.packs-menu {
+  position: relative;
+  pointer-events: auto;
+  font-size: 12.5px;
+}
+.packs-menu.corner {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 6;
+}
+.packs-menu .packs-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  max-width: 260px;
+  padding: 0 10px 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: var(--glass-bg, rgba(16, 19, 27, 0.6));
+  color: rgba(238, 241, 247, 0.88);
+  font: inherit;
+  font-weight: 450;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.packs-menu .packs-toggle span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.packs-menu svg {
+  flex: none;
+  color: rgba(226, 232, 245, 0.7);
+}
+.packs-menu .packs-toggle:hover,
+.packs-menu .packs-toggle[aria-expanded="true"] {
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+.packs-menu .caret {
+  width: 12px;
+  transition: rotate 0.18s;
+}
+.packs-menu .packs-toggle[aria-expanded="true"] .caret,
+.packs-menu.corner .packs-toggle[aria-expanded="false"] .caret {
+  rotate: 180deg;
+}
+.packs-menu.corner .packs-toggle[aria-expanded="true"] .caret {
+  rotate: none;
+}
+.packs-menu .packs-drop {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: 262px;
+  max-height: min(520px, calc(100vh - 120px));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: rgba(14, 16, 23, 0.86);
+  animation: packs-in 0.16s ease-out;
+}
+.packs-menu.corner .packs-drop {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+.packs-menu .packs-drop[hidden] {
+  display: none;
+}
+.packs-lines {
+  position: relative;
+  min-height: 38px;
+  padding: 4px;
+  overflow-y: auto;
+}
+.packs-lines.end {
+  flex: none;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
-.packs-slot button {
+.packs-lines p {
+  margin: 0;
+  padding: 9px 11px;
+  color: rgba(226, 232, 245, 0.56);
+}
+.packs-lines button {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 30px;
-  padding: 0 11px;
+  height: 38px;
+  padding: 0 11px 0 6px;
   border: 0;
   border-radius: 9px;
   background: none;
-  color: rgba(226, 232, 245, 0.56);
+  color: rgba(238, 241, 247, 0.8);
   font: inherit;
-  font-size: 12.5px;
   text-align: left;
   cursor: pointer;
 }
-.packs-slot button:hover,
-.packs-slot button:focus-visible {
+.packs-lines.end button {
+  height: 30px;
+  padding-left: 11px;
+}
+.packs-lines button:hover,
+.packs-lines button:focus-visible {
   background: rgba(255, 255, 255, 0.08);
-  color: #eef1f7;
-  outline: none;
+  color: #fff;
 }
-/* ...or, in a fork without that menu, one small button in the corner */
-.packs-corner {
-  position: fixed;
-  left: 14px;
-  bottom: 14px;
-  z-index: 5;
+.packs-menu button:focus-visible {
+  outline: 2px solid rgba(120, 170, 255, 0.7);
+  outline-offset: -1px;
+}
+.packs-lines i {
+  flex: none;
+  width: 45px;
   height: 28px;
-  padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
-  background: rgba(16, 19, 27, 0.6);
-  color: #eef1f7;
-  font: inherit;
-  font-size: 12px;
-  opacity: 0.4;
-  cursor: pointer;
-  transition: opacity 0.2s;
+  border-radius: 6px;
+  background: #06070a center / cover;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
-.packs-corner:hover,
-.packs-corner:focus-visible {
-  opacity: 1;
+.packs-lines .name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.packs-lines small {
+  flex: none;
+  max-width: 92px;
+  overflow: hidden;
+  color: rgba(226, 232, 245, 0.5);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.packs-lines button[aria-pressed="true"] {
+  color: #fff;
+}
+.packs-lines button[aria-pressed="true"] i {
+  box-shadow: 0 0 0 1.5px #fff;
 }
 
 .packs-veil {
@@ -155,6 +249,9 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 0 20px 14px;
+}
+.packs-people[hidden] {
+  display: none;
 }
 .packs-people button {
   height: 26px;
@@ -288,6 +385,9 @@
   background: rgba(255, 255, 255, 0.05);
   color: #eef1f7;
   font-size: 13.5px;
+}
+.packs-form .hint-text[hidden] {
+  display: none;
 }
 .packs-form .hint-text {
   margin: -6px 0 16px;

@@ -1,6 +1,6 @@
 # Brancher un fork sur les fonds partagés
 
-Ce guide s'adresse au Claude de la personne qui a son propre fork de l'extension ASCII Animals. But : ajouter deux boutons (voir les fonds des autres, partager le sien) **sans toucher à ses animaux, à ses réglages ni à son apparence**.
+Ce guide s'adresse au Claude de la personne qui a son propre fork de l'extension ASCII Animals. But : ajouter un menu « Shared » (voir les fonds des autres, partager le sien) **sans toucher à ses animaux, à ses réglages ni à son apparence**. Ne rien reprendre d'autre de ce dépôt : ni ses animaux, ni ses menus, ni ses widgets. Un fond partagé ne contient qu'un animal, son décor et ses animations.
 
 ## 1. Lancer le script
 
@@ -26,7 +26,7 @@ Sinon, adapter au plus court :
 - **Animaux écrits tout autrement** (WebGL, plusieurs fichiers…). Afficher les fonds des autres marche quand même. Pour partager, écrire un `pack.js` à la main d'après `packs-host/SPEC.md`.
 - **Réglages personnels** dans l'objet `DEFAULTS` (prénom, favoris…) : ajouter leur nom à la ligne `//#omit` de `adapter.js` pour qu'ils ne partent pas avec le fond.
 
-Pour placer les boutons dans un menu existant, y mettre un élément vide `<div data-packs-slot></div>`. Sans lui, un petit bouton discret apparaît en bas à gauche.
+Le menu « Shared » apparaît en bas à gauche. Pour le mettre ailleurs, par exemple dans la barre du haut à côté du choix d'animal, y placer un élément vide `<div data-packs-slot></div>`.
 
 ## 3. Firefox
 
@@ -34,8 +34,8 @@ Il faut Firefox 154 ou plus. Avec une version plus ancienne, l'extension continu
 
 ## 4. Tester
 
-1. Recharger l'extension, ouvrir un nouvel onglet : tout doit être comme avant, avec les boutons en plus.
-2. Ouvrir « Shared backgrounds », choisir un fond, cliquer dedans, bouger les réglages, puis revenir à un de ses animaux.
+1. Recharger l'extension, ouvrir un nouvel onglet : tout doit être comme avant, avec le menu « Shared » en plus.
+2. Ouvrir « Shared », choisir un fond, cliquer dedans, bouger les réglages, puis revenir à un de ses animaux.
 3. Ouvrir « Share mine » : l'aperçu doit montrer son animal. S'arrêter là.
 
 Ne pas partager à la place de la personne, et ne jamais demander ni écrire la clé du groupe : elle la tape elle-même dans l'extension.

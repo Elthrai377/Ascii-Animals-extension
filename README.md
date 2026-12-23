@@ -133,10 +133,10 @@ You can also use the arrow keys, `Home` and `End` while the animal menu is open.
 
 ### Sharing backgrounds with friends
 
-Two entries at the bottom of the animal menu:
+The **Shared** menu, next to the animal menu, lists what everyone has published: click a background to use it, and *Back to my animals* to return. It also has:
 
-- **Shared backgrounds** shows what everyone has published, with a filter per person. Click one to use it; pick any of your own animals to go back.
-- **Share mine** publishes the animal on screen. Type a nickname, and the *group key* the first time. Sharing again under the same nickname updates it, and you can remove yours from the gallery.
+- **Open the gallery**: the same list with large previews and a filter per person. You can remove your own backgrounds there.
+- **Share mine**: publishes the animal on screen. Type a nickname, and the *group key* the first time. Sharing under the same nickname **and** the same name replaces the previous one; a new name adds another.
 
 Backgrounds live in a public GitHub repository, set in `packs-host/pack-config.js`. Reading it needs no account. The group key is a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) made by whoever owns that repository: give it access to **that repository only**, with **Contents: read and write**. Anyone who has the key can change or delete anything in that gallery, so only pass it on privately; the history stays on GitHub and the key can be revoked at any time.
 
