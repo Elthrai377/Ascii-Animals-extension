@@ -11948,7 +11948,6 @@ const CONTROLS = [
   { key: "depth", label: "Depth", type: "range", min: 0, max: 1, step: 0.01, fmt: (v) => v.toFixed(2) },
   { key: "cell", label: "Cell size", type: "range", min: 4, max: 16, step: 1, fmt: (v) => `${v | 0}px` },
   { key: "trails", label: "ASCII trails", type: "switch" },
-  { key: "bokeh", label: "Foreground blur", type: "switch" },
   { key: "scenery", label: "Scenery", type: "switch" },
   { key: "daylight", label: "Colours follow the time of day", type: "switch" },
 ];
