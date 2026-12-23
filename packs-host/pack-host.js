@@ -117,7 +117,13 @@
     if (stageBox) stageBox.heard = performance.now();
   });
 
-  const explain = (message) => (message === "no-sandbox" || /call to (eval|Function)|unsafe-eval/i.test(message) ? "This browser is too old for shared backgrounds (Chrome, or Firefox 154 and later)." : message);
+  // Without its sandbox: Firefox before 154, or an extension whose files were updated on
+  // disk but never reloaded, since the browser keeps the old manifest until then.
+  function explain(message) {
+    if (message !== "no-sandbox" && !/call to (eval|Function)|unsafe-eval/i.test(message)) return message;
+    if (/firefox/i.test(navigator.userAgent)) return "Shared backgrounds need Firefox 154 or later. If yours is recent, reload the extension in about:debugging.";
+    return "The extension was updated but not reloaded: click ↻ on its card in chrome://extensions, then open a new tab.";
+  }
 
   /* ---------- showing one ---------- */
 
