@@ -17,7 +17,7 @@ A fork of [ASCII Animals New Tab](https://github.com/Pawan-webdeveloper/Ascii-An
 - **Eighteen animals**, each with its own setting on a black background, and its own reaction to a click
 - **Shared backgrounds**: publish yours and use your friends'
 - **Glass search bar** using your default search engine, and your **bookmarks bar**
-- **Market cards** for two Euronext stocks or ETFs
+- **Two stock widgets** for any Euronext stock or ETF
 - **Greeting and clock**, with colours that follow the time of day
 - No tracking, no framework, no build step
 
@@ -94,9 +94,9 @@ To connect another fork, see [`CONNECT.md`](tools/packs/CONNECT.md). To host you
 
 <img src="docs/screenshots/tweaks.png" alt="The Tweaks panel open over the koi pond" width="800" />
 
-**Tweaks**, at the top right, covers the greeting, clock, bookmarks bar, market cards, random animal, movement and look. If the animation is slow, raise **Cell size** or lower **Density**.
+**Tweaks**, at the top right, covers the greeting, clock, bookmarks bar, stock widgets, random animal, movement and look. If the animation is slow, raise **Cell size** or lower **Density**.
 
-A market card follows any product on Euronext: enter its code as shown in the address of its Euronext page, such as `FR0000133308-XPAR`.
+A stock widget follows any product on Euronext: enter its code as shown in the address of its Euronext page, such as `FR0000133308-XPAR`.
 
 ## Permissions and privacy
 
@@ -105,7 +105,7 @@ A market card follows any product on Euronext: enter its code as shown in the ad
 | `storage` | Saves your settings, synced by your browser |
 | `search` | Searches with your default engine |
 | `bookmarks`, `favicon` | Draw the bookmarks bar; nothing leaves the browser |
-| `live.euronext.com` | Prices for the market cards |
+| `live.euronext.com` | Prices for the stock widgets |
 
 The only other site contacted is GitHub, when you open, install or share a background. The group key stays on your computer and is sent only to GitHub.
 
