@@ -722,6 +722,174 @@ button {
   padding: 6px 8px;
 }
 
+/* managing bookmarks */
+.bm-item.dragged,
+.bm-item.cut {
+  opacity: 0.45;
+}
+
+.bm-item.open-context,
+.bm-item[data-drop="into"] {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text);
+}
+
+.bm-item[data-drop="left"] {
+  box-shadow: inset 2px 0 var(--accent);
+}
+
+.bm-item[data-drop="right"] {
+  box-shadow: inset -2px 0 var(--accent);
+}
+
+.bm-item[data-drop="top"] {
+  box-shadow: inset 0 2px var(--accent);
+}
+
+.bm-item[data-drop="bottom"] {
+  box-shadow: inset 0 -2px var(--accent);
+}
+
+.bm-item[data-drop]:not([data-drop="into"]) {
+  border-radius: 0;
+}
+
+.bm-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+
+.bm-context {
+  outline: none;
+}
+
+.bm-context .bm-item:disabled {
+  color: var(--faint);
+  background: none;
+}
+
+.bm-context hr {
+  width: calc(100% - 16px);
+  margin: 4px 8px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.bm-dialog {
+  position: fixed;
+  width: min(380px, calc(100vw - 32px));
+  margin: auto;
+  padding: 20px;
+  border-radius: 16px;
+  color: var(--text);
+  --glass-bg: rgba(14, 16, 23, 0.9);
+  --blur: 14px;
+}
+
+.bm-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.bm-dialog form {
+  position: relative;
+  display: grid;
+  gap: 14px;
+}
+
+.bm-dialog h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 550;
+}
+
+.bm-dialog label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.bm-dialog input,
+.bm-dialog select {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  color-scheme: dark;
+}
+
+.bm-dialog option {
+  background: #14161d;
+}
+
+.bm-dialog :is(input, select, button):focus-visible {
+  outline: 2px solid rgba(120, 170, 255, 0.7);
+  outline-offset: 1px;
+}
+
+.bm-error {
+  margin: 0;
+  color: rgb(248, 140, 140);
+  font-size: 12.5px;
+}
+
+.bm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.bm-actions button,
+.bm-toast button {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.bm-actions .main {
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+}
+
+.bm-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 25;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(14, 16, 23, 0.92);
+  font-size: 13px;
+}
+
+.bm-toast span {
+  min-height: 32px;
+  overflow: hidden;
+  padding-right: 10px;
+  line-height: 32px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* make room under the bookmarks bar */
 body.bm-on .top-bar {
   top: 46px;

@@ -16,7 +16,7 @@ A fork of [ASCII Animals New Tab](https://github.com/Pawan-webdeveloper/Ascii-An
 
 - **Eighteen animals**, each with its own setting on a black background, and its own reaction to a click
 - **Shared backgrounds**: publish yours and use your friends'
-- **Glass search bar** using your default search engine, and your **bookmarks bar**
+- **Glass search bar** using your default search engine, and your **bookmarks bar**, editable in place
 - **Two stock widgets** for any Euronext stock or ETF
 - **Greeting and clock**, with colours that follow the time of day
 - No tracking, no framework, no build step
@@ -78,6 +78,10 @@ Pick an animal from the menu at the top left, then click empty space:
 
 Press `/` to reach the search box: Chrome always gives the address bar the focus first.
 
+### Bookmarks
+
+Right-click a bookmark, a folder or the bar to open, edit, cut, copy, paste, delete or add bookmarks and folders. Drag items to reorder them or drop them into a folder; resting on a folder opens it. These are your browser's own bookmarks: changes apply everywhere. **Undo** (or `Ctrl+Z`) restores a deletion for ten seconds.
+
 ### Shared backgrounds
 
 <img src="docs/screenshots/shared.png" alt="The gallery of shared backgrounds, with a preview, name and author for each" width="800" />
@@ -104,7 +108,7 @@ A stock widget follows any product on Euronext: enter its code as shown in the a
 | --- | --- |
 | `storage` | Saves your settings, synced by your browser |
 | `search` | Searches with your default engine |
-| `bookmarks`, `favicon` | Draw the bookmarks bar; nothing leaves the browser |
+| `bookmarks`, `favicon` | Show and edit your bookmarks; nothing leaves the browser |
 | `live.euronext.com` | Prices for the stock widgets |
 
 The only other site contacted is GitHub, when you open, install or share a background. The group key stays on your computer and is sent only to GitHub.

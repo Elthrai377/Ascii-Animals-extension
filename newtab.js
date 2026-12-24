@@ -10936,7 +10936,7 @@ const FOLDER_SVG =
 const CHEVRON_SVG =
   '<svg class="bm-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 
-const bm = { barNodes: [], overflow: [], menus: [], renderTimer: 0 };
+const bm = { barNodes: [], overflow: [], menus: [], renderTimer: 0, byId: new Map(), barId: "1", drag: null, clip: null };
 
 function bookmarkLabel(node) {
   const title = (node.title || "").trim();
@@ -11000,6 +11000,9 @@ function bookmarkEl(node, inMenu) {
     el.insertAdjacentHTML("afterbegin", FOLDER_SVG);
   }
   el.classList.add("bm-item");
+  if (node.id) el.dataset.id = node.id;
+  el.draggable = canEdit(node);
+  if (bm.clip?.cut && bm.clip.id === node.id) el.classList.add("cut");
   const span = document.createElement("span");
   span.textContent = bookmarkLabel(node);
   el.append(span);
@@ -11018,11 +11021,12 @@ function closeMenus(fromLevel = 0) {
   }
 }
 
-function openMenu(children, anchor, level) {
+function openMenu(children, anchor, level, folderId = anchor.dataset.id) {
   closeMenus(level);
   const menu = document.createElement("div");
   menu.className = "bm-menu";
   menu.setAttribute("role", "menu");
+  menu.dataset.folder = folderId;
 
   if (!children.length) {
     const empty = document.createElement("div");
@@ -11040,6 +11044,7 @@ function openMenu(children, anchor, level) {
         if (bm.menus[level + 1] && bm.menus[level + 1].anchor === row) return;
         openMenu(child.children || [], row, level + 1);
       };
+      row.openMenu = open;
       row.addEventListener("pointerenter", open);
       row.addEventListener("click", open);
     }
@@ -11077,6 +11082,7 @@ function toggleBarMenu(children, anchor) {
 }
 
 function wireBarFolder(el, getChildren) {
+  el.openMenu = () => openMenu(getChildren(), el, 0);
   el.addEventListener("click", () => toggleBarMenu(getChildren(), el));
   // like Chrome: once a menu is open, hovering another folder switches to it
   el.addEventListener("pointerenter", () => {
@@ -11126,7 +11132,17 @@ function renderBookmarks() {
     const roots = (tree && tree[0] && tree[0].children) || [];
     const barFolder = roots.find((n) => n.id === "1") || roots[0];
     const otherFolder = roots.find((n) => n.id === "2") || roots[1];
+    // folders that are open stay open while their contents change
+    const path = bm.menus.map((m) => m.anchor.dataset.id);
     closeMenus();
+    bm.byId.clear();
+    const index = (n) => {
+      bm.byId.set(n.id, n);
+      (n.children || []).forEach(index);
+    };
+    roots.forEach(index);
+    if (barFolder) bm.barId = barFolder.id;
+    $("bmMore").dataset.id = bm.barId;
 
     const items = $("bmItems");
     items.replaceChildren();
@@ -11139,7 +11155,7 @@ function renderBookmarks() {
     if (!bm.barNodes.length) {
       const empty = document.createElement("span");
       empty.className = "bm-empty";
-      empty.textContent = "Bookmarks you add to the bookmarks bar show up here";
+      empty.textContent = "Right-click here to add a bookmark or a folder";
       items.append(empty);
       bm.barNodes = [null];
     }
@@ -11147,19 +11163,27 @@ function renderBookmarks() {
     const other = $("bmOther");
     other.replaceChildren();
     if (otherFolder && otherFolder.children && otherFolder.children.length) {
-      const el = bookmarkEl({ title: otherFolder.title || "Other bookmarks" }, false);
+      const el = bookmarkEl({ ...otherFolder, title: otherFolder.title || "Other bookmarks" }, false);
       wireBarFolder(el, () => otherFolder.children);
       other.append(el);
     }
     other.hidden = !other.children.length;
 
     layoutBookmarks();
+    for (const [level, id] of path.entries()) {
+      const within = level ? bm.menus[level - 1].el : bar;
+      const anchor = [...within.querySelectorAll("[data-id]")].find((el) => el.dataset.id === id && !el.hidden && el.openMenu);
+      if (!anchor) break;
+      anchor.openMenu();
+      bm.menus[level].el.style.animation = "none";
+    }
   });
 }
 
 function scheduleBookmarksRender() {
   clearTimeout(bm.renderTimer);
-  bm.renderTimer = setTimeout(renderBookmarks, 120);
+  // redrawing under a drag would pull the item out of the pointer's hand
+  bm.renderTimer = setTimeout(() => (bm.drag ? scheduleBookmarksRender() : renderBookmarks()), 60);
 }
 
 function setupBookmarks() {
@@ -11182,7 +11206,381 @@ function setupBookmarks() {
     if (ev.key === "Escape" && bm.menus.length) closeMenus();
   });
   window.addEventListener("blur", () => closeMenus());
+  setupBookmarkEditing();
   renderBookmarks();
+}
+
+/* ---------- managing: right-click menu, edit dialog, drag and drop ---------- */
+
+// the browser's own top folders, and those set by an administrator, are fixed
+function canEdit(node) {
+  return !!node.parentId && node.parentId !== "0" && !node.unmodifiable;
+}
+
+function bookmarkToast(text, undo) {
+  document.querySelector(".bm-toast")?.remove();
+  const el = document.createElement("div");
+  el.className = "bm-toast";
+  el.setAttribute("role", "status");
+  const msg = document.createElement("span");
+  msg.textContent = text;
+  el.append(msg);
+  if (undo) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "Undo";
+    b.addEventListener("click", () => {
+      el.remove();
+      undo();
+    });
+    el.append(b);
+  }
+  document.body.append(el);
+  setTimeout(() => el.remove(), undo ? 10000 : 5000);
+}
+
+// every change goes through here, so that a refusal is always shown
+async function changeBookmarks(work) {
+  try {
+    return await work();
+  } catch (err) {
+    bookmarkToast(err.message || "The browser refused this change");
+  }
+}
+
+async function copyBookmarkTree(node, parentId, index) {
+  const made = await chrome.bookmarks.create({ parentId, index, title: node.title, url: node.url });
+  for (const child of node.children || []) await copyBookmarkTree(child, made.id);
+  return made;
+}
+
+function deleteBookmark(id) {
+  return changeBookmarks(async () => {
+    const [node] = await chrome.bookmarks.getSubTree(id);
+    await chrome.bookmarks.removeTree(id);
+    bookmarkToast(`“${bookmarkLabel(node)}” deleted`, () => changeBookmarks(() => copyBookmarkTree(node, node.parentId, node.index)));
+  });
+}
+
+function isInside(id, folderId) {
+  for (let n = bm.byId.get(folderId); n; n = bm.byId.get(n.parentId)) if (n.id === id) return true;
+  return false;
+}
+
+function pasteBookmark({ parentId, index }) {
+  const { id, cut } = bm.clip;
+  return changeBookmarks(async () => {
+    if (isInside(id, parentId)) throw new Error("A folder can't go inside itself");
+    if (cut) {
+      bm.clip = null;
+      await chrome.bookmarks.move(id, { parentId, index });
+      scheduleBookmarksRender();
+    } else {
+      const [node] = await chrome.bookmarks.getSubTree(id);
+      await copyBookmarkTree(node, parentId, index);
+    }
+  });
+}
+
+function linksIn(folder) {
+  return (folder.children || []).filter((n) => n.url && !/^javascript:/i.test(n.url)).map((n) => n.url);
+}
+
+// where something added from the menu of `node` goes: inside a folder, or just after a bookmark
+function placeFor(node) {
+  if (!node) return { parentId: bm.barId };
+  return node.url ? { parentId: node.parentId, index: node.index + 1 } : { parentId: node.id };
+}
+
+function openBookmarkContext(ev) {
+  const at = ev.target.closest(".bm-item, .bm-menu, .bm-bar");
+  const id = at.dataset.id || at.dataset.folder;
+  // the bar itself, its overflow button and empty menus stand for the folder they show
+  const node = id && id !== bm.barId ? bm.byId.get(id) : null;
+  const place = placeFor(node);
+  const links = node && !node.url ? linksIn(node) : [];
+  const script = node?.url && /^javascript:/i.test(node.url);
+  const own = node && canEdit(node);
+  const keep = (cut) => () => {
+    bm.clip = { id: node.id, cut };
+    if (node.url) navigator.clipboard?.writeText(node.url).catch(() => {});
+    scheduleBookmarksRender();
+  };
+  const entries = [
+    ...(node?.url
+      ? [
+          ["Open in new tab", () => openBookmark(node.url, true), script],
+          ["Open in new window", () => changeBookmarks(() => chrome.windows.create({ url: node.url })), script],
+          ["Open in private window", () => changeBookmarks(() => chrome.windows.create({ url: node.url, incognito: true })), script],
+          null,
+        ]
+      : node
+        ? [[`Open all (${links.length})`, () => openAllBookmarks(links), !links.length], null]
+        : []),
+    ...(node
+      ? [
+          [node.url ? "Edit…" : "Rename…", () => editBookmark(node), !own],
+          ["Cut", keep(true), !own],
+          ["Copy", keep(false), !own],
+        ]
+      : []),
+    ["Paste", () => pasteBookmark(place), !bm.clip || !bm.byId.has(bm.clip.id)],
+    ...(node ? [["Delete", () => deleteBookmark(node.id), !own]] : []),
+    null,
+    ["Add bookmark…", () => editBookmark({ url: "", title: "", ...place })],
+    ["Add folder…", () => editBookmark({ title: "", ...place })],
+    null,
+    ["Bookmark manager", () => chrome.tabs.create({ url: "chrome://bookmarks" })],
+  ];
+
+  // a clear sheet under the menu: a click elsewhere only closes it, as in the browser
+  const sheet = document.createElement("div");
+  sheet.className = "bm-sheet";
+  const menu = document.createElement("div");
+  menu.className = "bm-menu bm-context";
+  menu.setAttribute("role", "menu");
+  const from = document.activeElement;
+  const close = () => {
+    sheet.remove();
+    at.classList.remove("open-context");
+    window.removeEventListener("blur", close);
+    if (from?.isConnected) from.focus({ preventScroll: true });
+  };
+  for (const entry of entries) {
+    if (!entry) {
+      menu.append(document.createElement("hr"));
+      continue;
+    }
+    const [text, run, off] = entry;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "bm-item";
+    b.setAttribute("role", "menuitem");
+    b.disabled = !!off;
+    b.append(Object.assign(document.createElement("span"), { textContent: text }));
+    b.addEventListener("click", () => {
+      close();
+      run();
+    });
+    menu.append(b);
+  }
+  sheet.append(menu);
+  document.body.append(sheet);
+  if (at.matches(".bm-item")) at.classList.add("open-context");
+
+  // from the keyboard there is no pointer: open under the item
+  const r = at.getBoundingClientRect();
+  const x = ev.button === 2 ? ev.clientX : r.left;
+  const y = ev.button === 2 ? ev.clientY : r.bottom;
+  menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - menu.offsetWidth - 8))}px`;
+  menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8))}px`;
+
+  const enabled = [...menu.querySelectorAll("button:not(:disabled)")];
+  menu.tabIndex = -1;
+  (ev.button === 2 ? menu : enabled[0]).focus({ preventScroll: true });
+  window.addEventListener("blur", close);
+  sheet.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    if (!menu.contains(e.target)) close();
+  });
+  sheet.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (menu.contains(e.target)) return;
+    close();
+    const below = document.elementFromPoint(e.clientX, e.clientY);
+    if (below?.closest(".bm-bar, .bm-menu")) openBookmarkContext({ target: below, button: 2, clientX: e.clientX, clientY: e.clientY });
+  });
+  sheet.addEventListener("keydown", (e) => {
+    const n = enabled.indexOf(document.activeElement);
+    if (e.key === "Escape" || e.key === "Tab") close();
+    else if (e.key === "ArrowDown") enabled[(n + 1) % enabled.length].focus();
+    else if (e.key === "ArrowUp") enabled[(n <= 0 ? enabled.length : n) - 1].focus();
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  });
+}
+
+function openAllBookmarks(links) {
+  const run = () => links.forEach((url) => chrome.tabs.create({ url, active: false }));
+  if (links.length < 15) return run();
+  bookmarkDialog(`Open ${links.length} tabs?`, "Open all", [], run);
+}
+
+function bookmarkDialog(title, action, fields, submit) {
+  closeMenus();
+  const dialog = document.createElement("dialog");
+  dialog.className = "bm-dialog glass";
+  const form = document.createElement("form");
+  const h = Object.assign(document.createElement("h2"), { textContent: title });
+  const error = Object.assign(document.createElement("p"), { className: "bm-error", hidden: true });
+  error.setAttribute("role", "alert");
+  const row = Object.assign(document.createElement("div"), { className: "bm-actions" });
+  const cancel = Object.assign(document.createElement("button"), { type: "button", textContent: "Cancel" });
+  const ok = Object.assign(document.createElement("button"), { type: "submit", className: "main", textContent: action });
+  row.append(cancel, ok);
+  form.append(
+    h,
+    ...fields.map(([text, control]) => {
+      const label = document.createElement("label");
+      label.append(text, control);
+      return label;
+    }),
+    error,
+    row,
+  );
+  dialog.append(form);
+  document.body.append(dialog);
+  cancel.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => dialog.remove());
+  dialog.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    try {
+      await submit();
+      dialog.close();
+    } catch (err) {
+      error.textContent = err.message;
+      error.hidden = false;
+    }
+  });
+  dialog.showModal();
+  if (fields[0]) fields[0][1].select();
+}
+
+// one dialog for everything: a node without an id is a new one
+function editBookmark(node) {
+  const isLink = node.url !== undefined;
+  const text = (value, placeholder) => Object.assign(document.createElement("input"), { type: "text", value, placeholder, spellcheck: false, autocomplete: "off" });
+  const name = text(node.title, "");
+  const url = text(node.url ?? "", "https://");
+  const folder = document.createElement("select");
+  const list = (n, depth) => {
+    if (n.url || n.unmodifiable || n.id === node.id) return; // nor inside itself
+    folder.append(new Option("\u00a0\u00a0\u00a0".repeat(depth) + bookmarkLabel(n), n.id, false, n.id === node.parentId));
+    (n.children || []).forEach((c) => list(c, depth + 1));
+  };
+  for (const n of bm.byId.values()) if (n.parentId === "0") list(n, 0);
+
+  const what = isLink ? "bookmark" : "folder";
+  bookmarkDialog(`${node.id ? "Edit" : "New"} ${what}`, "Save", [["Name", name], ...(isLink ? [["Address", url]] : []), ["Folder", folder]], async () => {
+    const title = name.value.trim();
+    let address;
+    if (isLink) {
+      address = url.value.trim();
+      if (!/^[a-z][a-z0-9+.-]*:/i.test(address) || /^[^/:]+:\d+(\/|$)/.test(address)) address = `https://${address}`;
+      if (!URL.canParse(address)) throw new Error("This address isn't valid.");
+    } else if (!title) throw new Error("Give the folder a name.");
+    const moved = folder.value !== node.parentId;
+    if (!node.id) {
+      await chrome.bookmarks.create({ parentId: folder.value, index: moved ? undefined : node.index, title, url: address });
+      return;
+    }
+    await chrome.bookmarks.update(node.id, isLink ? { title, url: address } : { title });
+    if (moved) await chrome.bookmarks.move(node.id, { parentId: folder.value });
+  });
+}
+
+/* Where a drop would land: before or after an item, or inside a folder. */
+function bookmarkDropSpot(ev) {
+  const at = ev.target.closest?.(".bm-item, .bm-menu, .bm-bar");
+  if (!at || at.closest(".bm-context")) return null;
+  const node = at.id !== "bmMore" && at.dataset.id ? bm.byId.get(at.dataset.id) : null;
+  let spot;
+  if (node) {
+    const r = at.getBoundingClientRect();
+    const down = !!at.closest(".bm-menu");
+    const f = down ? (ev.clientY - r.top) / r.height : (ev.clientX - r.left) / r.width;
+    if (!canEdit(node) || (!node.url && f > 0.25 && f < 0.75)) spot = { parentId: node.id, el: at, side: "into" };
+    else spot = { parentId: node.parentId, index: node.index + (f < 0.5 ? 0 : 1), el: at, side: (down ? ["top", "bottom"] : ["left", "right"])[f < 0.5 ? 0 : 1] };
+  } else {
+    const parentId = at.dataset.folder || bm.barId;
+    const items = [...(at.matches(".bm-menu") ? at : $("bmItems")).querySelectorAll(".bm-item:not([hidden])")];
+    const last = items.at(-1);
+    spot = last ? { parentId, el: last, side: at.matches(".bm-menu") ? "bottom" : "right" } : { parentId, el: at, side: "into" };
+  }
+  if (bm.byId.get(spot.parentId)?.unmodifiable || (bm.drag && isInside(bm.drag, spot.parentId))) return null;
+  return spot;
+}
+
+function markBookmarkDrop(spot) {
+  for (const el of document.querySelectorAll("[data-drop]")) if (el !== spot?.el) delete el.dataset.drop;
+  if (spot) spot.el.dataset.drop = spot.side;
+}
+
+function setupBookmarkEditing() {
+  document.addEventListener("contextmenu", (ev) => {
+    if (!ev.target.closest(".bm-bar, .bm-menu")) return;
+    ev.preventDefault();
+    openBookmarkContext(ev);
+  });
+  document.addEventListener("keydown", (ev) => {
+    const undo = document.querySelector(".bm-toast button");
+    if (undo && (ev.ctrlKey || ev.metaKey) && !ev.shiftKey && ev.key.toLowerCase() === "z" && !ev.target.closest("input, textarea")) {
+      ev.preventDefault();
+      undo.click();
+    }
+  });
+
+  let hover = null;
+  let timer = 0;
+  const wait = (el) => {
+    if (el === hover) return;
+    hover = el;
+    clearTimeout(timer);
+    // resting on a folder opens it; resting elsewhere closes what is deeper
+    if (el)
+      timer = setTimeout(() => {
+        const level = bm.menus.findIndex((m) => m.el.contains(el));
+        if (bm.menus.some((m) => m.anchor === el)) return;
+        if (el.openMenu) el.openMenu();
+        else closeMenus(level + 1);
+      }, 450);
+  };
+  const end = () => {
+    if (bm.drag) document.querySelector(".bm-item.dragged")?.classList.remove("dragged");
+    bm.drag = null;
+    wait(null);
+    markBookmarkDrop(null);
+  };
+
+  document.addEventListener("dragstart", (ev) => {
+    const el = ev.target.closest?.(".bm-item[data-id]");
+    const node = el && bm.byId.get(el.dataset.id);
+    if (!node) return;
+    bm.drag = node.id;
+    el.classList.add("dragged");
+    ev.dataTransfer.effectAllowed = "all";
+    ev.dataTransfer.setData("text/plain", node.url || node.title);
+    if (node.url) ev.dataTransfer.setData("text/uri-list", node.url);
+  });
+  document.addEventListener("dragover", (ev) => {
+    if (!bm.drag && !ev.dataTransfer.types.includes("text/uri-list")) return;
+    wait(ev.target.closest?.(".bm-item"));
+    const spot = bookmarkDropSpot(ev);
+    markBookmarkDrop(spot);
+    if (!spot) return;
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = bm.drag ? "move" : /copy|all|uninit/i.test(ev.dataTransfer.effectAllowed) ? "copy" : "link";
+  });
+  document.addEventListener("drop", (ev) => {
+    const spot = (bm.drag || ev.dataTransfer.types.includes("text/uri-list")) && bookmarkDropSpot(ev);
+    const id = bm.drag;
+    end();
+    if (!spot) return;
+    ev.preventDefault();
+    const place = { parentId: spot.parentId, index: spot.index };
+    if (id) return void changeBookmarks(() => chrome.bookmarks.move(id, place));
+    // a link dragged from another window
+    const url = ev.dataTransfer.getData("text/uri-list").split(/\r?\n/).find((l) => l && !l.startsWith("#"));
+    const html = new DOMParser().parseFromString(ev.dataTransfer.getData("text/html"), "text/html");
+    if (url) changeBookmarks(() => chrome.bookmarks.create({ ...place, title: html.body.textContent.trim().slice(0, 200), url }));
+  });
+  document.addEventListener("dragend", end);
+  document.addEventListener("dragleave", (ev) => !ev.relatedTarget && markBookmarkDrop(null));
+  // no pointer moves during a drag: one means it ended without telling, its item being gone
+  document.addEventListener("pointermove", () => bm.drag && end());
 }
 
 /* =========================================================================
@@ -12157,7 +12555,7 @@ async function boot() {
   // taps on empty space feed or startle the animals
   window.addEventListener("pointerdown", (ev) => {
     if (ev.button !== 0 || !ev.isPrimary) return;
-    if (ev.target.closest(".glass, .tweaks, .bm-bar, .bm-menu, a, button, input, label")) return;
+    if (ev.target.closest(".glass, .tweaks, .bm-bar, .bm-menu, .bm-sheet, .bm-dialog, .bm-toast, a, button, input, label")) return;
     if (document.activeElement && isTyping(document.activeElement)) document.activeElement.blur();
     tap(ev.clientX * R.dpr, ev.clientY * R.dpr);
   });
